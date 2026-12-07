@@ -348,6 +348,8 @@ def map_rows(sheet,mapping):
 class WorksheetWindow(W.QDialog):
     def __init__(self,host,identity,page_id=None):
         super().__init__(host)
+        from .math_fonts import configure_ui_font
+        configure_ui_font()
         self.host=host;self.app=host.app;self.service=self.app.worksheets;self.identity=identity
         self.obj=self.app.store.object(identity);self.version,self.data=self.service.state(identity)
         self.setWindowTitle(self.obj["title"]+" · 数据处理台");self.resize(1270,850)
@@ -408,11 +410,17 @@ class WorksheetWindow(W.QDialog):
                 break
             current=current.parentWidget()
 
-    @staticmethod
-    def quantity_cell(item,widget,unit=None):
+    def quantity_cell(self,item,widget,unit=None):
         cell=W.QWidget()
         col=W.QVBoxLayout(cell);col.setContentsMargins(0,0,0,0);col.setSpacing(3)
-        name=W.QLabel(quantity_label(item,True,unit));name.setTextFormat(C.Qt.RichText)
+        label=quantity_label(item,True,unit)
+        symbol=self.symbols.get(item["id"])
+        if symbol and numeric_field(item):
+            from .worksheet_presentation import math_image
+            from .math_display import linear_text
+            if not item["label"].endswith(linear_text(symbol)):
+                label += "　"+math_image(symbol)
+        name=W.QLabel(label);name.setTextFormat(C.Qt.RichText)
         name.setWordWrap(True);name.setBuddy(widget)
         name.setSizePolicy(W.QSizePolicy.Ignored,W.QSizePolicy.Preferred)
         col.addWidget(name);col.addWidget(widget)
@@ -482,7 +490,9 @@ class WorksheetWindow(W.QDialog):
         panel=W.QWidget();pl=W.QVBoxLayout(panel);pl.setContentsMargins(5,5,6,5);pl.setSpacing(10)
         self.field_inputs={};self.input_units={};self.live_values={};self.charts={};self.table_widgets={}
         self.active_table=page["tables"][0]["id"] if page["tables"] else ""
+        from .worksheet_notation import fixed_quantities
         self.symbols=equation_symbols(page)
+        self.constants=fixed_quantities(page,self.symbols)
         steps,checks=measurement_steps(page)
         self.display_page={**page,"results":page["results"]+checks}
         values=effective_fields(page,state)
@@ -581,16 +591,28 @@ class WorksheetWindow(W.QDialog):
                 inline.setPlaceholderText(pending or "自动计算")
             inline.setToolTip(pending or row.get("interval_note") or scientific_text(item.get("note") or item["label"], True))
 
-        lines=[]
+        from .worksheet_notation import constant_rows, parameter_tex
+        fixed=constant_rows(page,state,self.symbols,self.constants)
+        lines=(["### 本页采用的参数", *[v["label"]+"　$"+parameter_tex(v)+"$" for v in fixed]] if fixed else [])
         for _,model in self.grids:model.refresh_computed(page,values)
         pairs=sorted(zip(rows,page["results"]),key=lambda pair:{"primary":0,"intermediate":1,"check":2}.get(pair[1].get("role"),1))
         self.equation_text={}
         for r,item in pairs:
-            self.equation_text[item["id"]]=row_equation(item,r,self.symbols)
+            self.equation_text[item["id"]]=row_equation(item,r,self.symbols,self.constants)
             lines.extend(["### "+item["label"],"$"+self.equation_text[item["id"]]+"$"])
             if r.get("pending"):lines.append(r["pending"])
             if r.get("interval_note"):lines.append(r["interval_note"])
-            if item.get("uncertainty"):lines.append("标准不确定度　$u="+formula(item["uncertainty"],display_names=self.symbols)+"$")
+            if item.get("uncertainty"):lines.append("标准不确定度　$u="+formula(item["uncertainty"],display_names=self.symbols,constants=self.constants)+"$")
+            if self.explain.isChecked() and fixed:
+                numeric_names = dict(self.symbols)
+                for field in page["fields"]:
+                    record = next((v for v in fixed if v["symbol"]==self.symbols[field["id"]]),None)
+                    if record:
+                        numeric_names[field["id"]] = r"\left(" + parameter_tex(record).split("=",1)[1] + r"\right)"
+                symbolic = formula(item["expr"],display_names=self.symbols,constants=self.constants)
+                numeric = formula(item["expr"],display_names=numeric_names)
+                if symbolic != numeric:
+                    lines.append("代入本页固定参数　$"+self.symbols[item["id"]]+"="+numeric+"$")
             if self.explain.isChecked() and item.get("note"):lines.append(item["note"])
             if item.get("source_anchor"):
                 anchor=self.app.store.anchor(item["source_anchor"])

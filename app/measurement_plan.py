@@ -83,6 +83,34 @@ def bind_equation_outputs(method):
     return aliases
 
 
+def normalize_method_forms(method):
+    """'Derived' describes provenance, not shape. Resolve it only from an explicit definition."""
+    from .worksheet_math import expression_tree, REDUCTIONS
+    observations = {v["id"]: v for v in method.get("observables", [])}
+    definitions = {s["id"]: s["expr"] for eq in method.get("equations", []) if isinstance(eq, dict)
+                   for s in eq.get("calculations", []) if "id" in s and "expr" in s}
+    outputs = {s["id"] for t in method.get("targets", []) for s in target_outputs(t) if t.get("kind") == "computed"}
+
+    def is_series(node, visiting):
+        if isinstance(node, ast.Name):
+            if node.id in visiting:
+                raise ValueError("草稿中的计算量循环引用：" + node.id)
+            if node.id in definitions:
+                return is_series(expression_tree(definitions[node.id]), visiting | {node.id})
+            return observations.get(node.id, {}).get("form") == "series"
+        if isinstance(node, ast.Call):
+            if isinstance(node.func, ast.Name) and node.func.id in REDUCTIONS:
+                return False
+            return any(is_series(arg, visiting) for arg in node.args)
+        return any(is_series(child, visiting) for child in ast.iter_child_nodes(node))
+
+    for key, obs in observations.items():
+        if obs.get("form") == "derived" and key in definitions:
+            series = key not in outputs and is_series(expression_tree(definitions[key]), {key})
+            obs["form"] = "series" if series else "reading"
+    return method
+
+
 def validate_calculations(method, required=False):
     computed = planned_calculations(method)
     if not required and not computed and not any(isinstance(eq, dict) and "calculations" in eq

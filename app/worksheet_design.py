@@ -109,6 +109,28 @@ def observation_layout(method):
     return {"sources":method["material_pages"], "fields":fields, "tables":[], "results":[], "plots":[]}
 
 
+def scalar_layout(method):
+    """A complete scalar plan already describes all inputs and outputs for a native form."""
+    from .measurement_plan import planned_calculations, target_outputs
+    plan=planned_calculations(method)
+    targets={item["id"] for t in method.get("targets",[]) if t.get("kind")=="computed" for item in target_outputs(t)}
+    inputs=method.get("observables",[])
+    if not targets or not targets<=plan.keys() or any(v.get("form")=="series" for v in inputs):
+        return None
+    fields=[]
+    for spec in inputs:
+        if spec["id"] in plan:
+            continue
+        field={"id":spec["id"],"label":spec["label"],"unit":spec["unit"],"hint":spec["meaning"]}
+        if spec.get("form") in ("choice","observation"):
+            field.update(type="text",unit="文字")
+        if spec.get("symbol"):field["symbol"]=spec["symbol"]
+        fields.append(field)
+    if not fields:
+        return None
+    return {"sources":method["material_pages"],"fields":fields,"tables":[],"results":[],"plots":[]}
+
+
 def method_layout(raw, method, methods):
     observation = observation_layout(method)
     if observation is not None:
@@ -209,6 +231,10 @@ def design_pages(service,job,parts,catalog,pictures,options,prompt,pack,saved,ke
             bound=copy.deepcopy(page)
             service.bind_page(bound,catalog)
             validate_page(bound)
+            targets={v["id"] for t in part.get("targets",[]) if t.get("kind")=="computed" for v in (t.get("components") or [t])}
+            failed=[x for x in page.get("unresolved",[]) if x.get("definition",{}).get("id") in targets]
+            if failed:
+                raise ValueError("草稿要求的计算结果仍有错误："+ "；".join(str(x.get("reason","")) for x in failed))
             check_schema(bound,formal,service.store,part['title'])
             accepted['page']=page
         observation = observation_layout(part)
@@ -224,8 +250,17 @@ def design_pages(service,job,parts,catalog,pictures,options,prompt,pack,saved,ke
                 return accepted['page']
             except (ValueError,KeyError,TypeError) as err:
                 service.agent.runtime.event(job,'worksheet_invalid_checkpoint',{'step':stage,'value':cached,'error':str(err)})
+        scalar=scalar_layout(part)
+        if scalar is not None:
+            try:
+                accept(scalar)
+            except (ValueError, KeyError, TypeError) as err:
+                service.agent.runtime.event(job, "worksheet_scalar_layout_feedback", {"method":part["id"], "reason":str(err)})
+            else:
+                keep(stage,scalar)
+                return accepted["page"]
         subset={k:catalog[k] for k in part.get("material_pages",[]) if k in catalog} or catalog
-        instruction="只负责这一个草稿方法。调用 submit_measurement_page 编制该方法从原始读数到全部必交量的执行定义，宿主将它写回底稿之后才建立界面。结果使用单个目标或 components 中各输出已有的 id，读数沿用 observables 的 id；保留每一套实际可用接法和课内观察。学生希望先打开另一页不改变你这页的物理目标；不要把另一实验的测量条件用在这一页。"
+        instruction="只负责这一个草稿方法。调用 submit_measurement_page 编制该方法从原始读数到全部必交量的执行定义，宿主将它写回底稿之后才建立界面。结果使用单个目标或 components 中各输出已有的 id，读数沿用 observables 的 id；保留每一套实际可用接法和课内观察。学生希望先打开另一页不改变你这页的物理目标；不要把另一实验的测量条件用在这一页。带物理意义的定值用有 symbol 的 reference 字段给出原页数值和单位，再在公式中引用。"
         part_text={k:v for k,v in part.items() if k not in ("source_index","page")}
         from .worksheet_units import quantity_context
         part_text["observables"]=[quantity_context(v) for v in part.get("observables",[])]

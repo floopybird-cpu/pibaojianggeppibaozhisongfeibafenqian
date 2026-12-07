@@ -1,0 +1,698 @@
+{
+  "id": "optics",
+  "title": "波动与信息光学",
+  "goal": "按照课程讲义记录波动与信息光学的实验现象、处理测量数据并核对结果。",
+  "methods": [
+    {
+      "purpose": "搭建迈克尔逊干涉光路，观察等倾干涉圆环；在干涉臂中加入长度L=80mm的可调气压气室，放气过程中记录压强变化Δp与吞吐条纹数N，计算空气折射率n。",
+      "concept": "光程差δ=2|Δn|L=Nλ；等倾干涉圆环由入射角相同的光线形成同心圆，中心处冒出或吞下条纹对应光程差改变一个波长，Δn=Nλ/(2L)。气压不太大、温度湿度一定时，n-1=Δn/Δp·p，故n=1+Nλp/(2L|Δp|)。适用条件：垂直入射，缓慢单调放气，条纹中心计数。",
+      "interpretation": "放气时气压减小、空气折射率下降，两臂光程差变化，圆环逐个向中心收缩吞没；吞吐条纹总数N与Δp成正比，该比值结合气室长度L与波长λ给出空气折射率n，正常状态下绿激光532nm在空气中的n≈1.00027821，即n-1≈2.78×10⁻⁴。",
+      "page": {
+        "id": "michelson_air",
+        "title": "等倾干涉法与迈克尔逊干涉测空气折射率",
+        "unit_system": "SI",
+        "check_dimensions": true,
+        "fields": [
+          {
+            "id": "wavelength",
+            "label": "激光波长��",
+            "unit": "nm",
+            "hint": "讲义给出532nm，按给定值录入"
+          },
+          {
+            "id": "cell_length",
+            "label": "气室长度L",
+            "unit": "mm",
+            "hint": "讲义给出80mm，按给定值录入"
+          },
+          {
+            "id": "pressure_atm",
+            "label": "大气压p",
+            "unit": "Pa",
+            "hint": "实验环境大气压，由气压计读数录入"
+          },
+          {
+            "id": "pattern_qual",
+            "label": "等倾干涉花样观察",
+            "unit": "文字",
+            "hint": "描述同心圆环是否居中、亮度是否均匀、是否清晰",
+            "type": "text"
+          }
+        ],
+        "tables": [
+          {
+            "id": "air_runs",
+            "title": "空气折射率测量（平行组）",
+            "rows": 3,
+            "entry_mode": "groups",
+            "columns": [
+              {
+                "id": "n_fr",
+                "label": "本条吞吐条纹数N",
+                "unit": "1",
+                "hint": "该次放气过程中条纹吞吐个数"
+              },
+              {
+                "id": "p_change",
+                "label": "本条气压变化Δp",
+                "unit": "Pa",
+                "hint": "该次放气气压表读数变化绝对值"
+              }
+            ],
+            "derived": [
+              {
+                "id": "dn",
+                "label": "折射率改变量绝对值",
+                "unit": "1",
+                "expr": "abs(n_fr)*wavelength/(2*cell_length)"
+              },
+              {
+                "id": "n_row",
+                "label": "换算到参考大气压的空气折射率",
+                "unit": "1",
+                "expr": "1+dn*pressure_atm/abs(p_change)"
+              }
+            ]
+          }
+        ],
+        "results": [
+          {
+            "id": "n_air",
+            "label": "参考气压下空气折射率",
+            "unit": "1",
+            "expr": "mean(n_row)",
+            "note": "温度稳定，稀薄气体折射率增量随压强近似线性",
+            "uncertainty": "sem(n_row)"
+          }
+        ],
+        "plots": [
+          {
+            "title": "吞吐条纹数与压强变化关系",
+            "table": "air_runs",
+            "x": "p_change",
+            "ys": [
+              "n_fr"
+            ],
+            "fit": "linear"
+          },
+          {
+            "title": "折射率变化与压强变化关系",
+            "table": "air_runs",
+            "x": "p_change",
+            "ys": [
+              "dn"
+            ],
+            "fit": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "purpose": "氦氖/532nm激光经偏振片调光强后照射可调狭缝，在屏上观察单缝衍射条纹；测量缝屏距离l与k级亮纹到中心亮纹距离xk，由式(10)求狭缝宽度a。",
+      "concept": "按讲义式(8)以第 k 级侧亮纹的近似位置 a sinθ≈(k+1/2)λ 建立光程差关系。级次从第一侧亮纹 k=1 数起。",
+      "interpretation": "左右同级侧亮纹的间距除以二给出离开中心的位置，比较多级条纹可减小定中心的影响；亮纹半整数条件是近似式。",
+      "page": {
+        "id": "single_slit",
+        "title": "单缝衍射法测狭缝宽度",
+        "unit_system": "SI",
+        "check_dimensions": true,
+        "fields": [
+          {
+            "id": "lam0",
+            "label": "激光波长λ0",
+            "unit": "nm",
+            "hint": "讲义给出532nm，按给定值录入"
+          },
+          {
+            "id": "l_screen",
+            "label": "缝到屏距离l",
+            "unit": "mm",
+            "hint": "卷尺测量狭缝平面到白屏的垂直距离"
+          },
+          {
+            "id": "diff_qual",
+            "label": "衍射花样观察",
+            "unit": "文字",
+            "hint": "描述中央亮纹宽度、两侧条纹对称性与可见级次",
+            "type": "text"
+          }
+        ],
+        "tables": [
+          {
+            "id": "slit_runs",
+            "title": "单缝衍射条纹位置测量（平行组）",
+            "rows": 3,
+            "entry_mode": "groups",
+            "columns": [
+              {
+                "id": "k",
+                "label": "条纹级次k",
+                "unit": "1",
+                "hint": "从第一条侧亮纹开始，依次填 1、2、3……"
+              },
+              {
+                "id": "x_left",
+                "label": "左侧同级亮纹坐标",
+                "unit": "mm",
+                "hint": "按课程讲义记录同级侧亮纹，中心两侧共用同一标尺。"
+              },
+              {
+                "id": "x_right",
+                "label": "右侧同级亮纹坐标",
+                "unit": "mm",
+                "hint": "按课程讲义记录同级侧亮纹，中心两侧共用同一标尺。"
+              }
+            ],
+            "derived": [
+              {
+                "id": "half_width",
+                "label": "同级亮纹间距的一半",
+                "unit": "mm",
+                "expr": "abs(x_right-x_left)/2"
+              },
+              {
+                "id": "effective_order",
+                "label": "侧亮纹的近似级次",
+                "unit": "1",
+                "expr": "k+0.5"
+              },
+              {
+                "id": "sin_angle",
+                "label": "衍射角正弦",
+                "unit": "1",
+                "expr": "half_width/sqrt(l_screen**2+half_width**2)"
+              },
+              {
+                "id": "estimate",
+                "label": "本组缝宽",
+                "unit": "mm",
+                "expr": "effective_order*lam0/sin_angle"
+              }
+            ]
+          }
+        ],
+        "results": [
+          {
+            "id": "a_mean",
+            "label": "平均缝宽",
+            "unit": "mm",
+            "expr": "mean(estimate)",
+            "note": "按讲义侧亮纹近似处理",
+            "uncertainty": "sem(estimate)"
+          },
+          {
+            "id": "a_fit",
+            "label": "多级侧亮纹拟合值",
+            "unit": "mm",
+            "expr": "lam0/slope(effective_order,sin_angle)",
+            "note": "用衍射角正弦对侧亮纹近似级次作线性拟合"
+          }
+        ],
+        "plots": [
+          {
+            "title": "侧亮纹衍射角正弦与近似级次",
+            "table": "slit_runs",
+            "x": "effective_order",
+            "ys": [
+              "sin_angle"
+            ],
+            "fit": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "purpose": "换用待测激光笔照射同一狭缝，测m级亮纹距中心距离ym及缝屏距离l，用同一讨论的衍射公式反求激光笔出射波长。",
+      "concept": "按讲义式(8)以第 k 级侧亮纹的近似位置 a sinθ≈(k+1/2)λ 建立光程差关系。级次从第一侧亮纹 k=1 数起。",
+      "interpretation": "左右同级侧亮纹的间距除以二给出离开中心的位置，比较多级条纹可减小定中心的影响；亮纹半整数条件是近似式。",
+      "page": {
+        "id": "laser_pointer_wavelength",
+        "title": "已知狭缝测激光笔波长",
+        "unit_system": "SI",
+        "check_dimensions": true,
+        "fields": [
+          {
+            "id": "a_slit",
+            "label": "狭缝宽度a",
+            "unit": "mm",
+            "hint": "使用前面测得的缝宽或给定值录入，不可留作未知"
+          },
+          {
+            "id": "l_screen2",
+            "label": "缝到屏距离l",
+            "unit": "mm",
+            "hint": "卷尺测量缝到白屏距离"
+          },
+          {
+            "id": "color_qual",
+            "label": "激光笔光斑与条纹颜色",
+            "unit": "文字",
+            "hint": "记录激光笔颜色及条纹清晰度",
+            "type": "text"
+          }
+        ],
+        "tables": [
+          {
+            "id": "pointer_runs",
+            "title": "待测激光笔衍射条纹测量（平行组）",
+            "rows": 3,
+            "entry_mode": "groups",
+            "columns": [
+              {
+                "id": "m",
+                "label": "条纹级次m",
+                "unit": "1",
+                "hint": "从第一条侧亮纹开始，依次填 1、2、3……"
+              },
+              {
+                "id": "y_left",
+                "label": "左侧同级亮纹坐标",
+                "unit": "mm",
+                "hint": "按课程讲义记录同级侧亮纹，中心两侧共用同一标尺。"
+              },
+              {
+                "id": "y_right",
+                "label": "右侧同级亮纹坐标",
+                "unit": "mm",
+                "hint": "按课程讲义记录同级侧亮纹，中心两侧共用同一标尺。"
+              }
+            ],
+            "derived": [
+              {
+                "id": "half_width",
+                "label": "同级亮纹间距的一半",
+                "unit": "mm",
+                "expr": "abs(y_right-y_left)/2"
+              },
+              {
+                "id": "effective_order",
+                "label": "侧亮纹的近似级次",
+                "unit": "1",
+                "expr": "m+0.5"
+              },
+              {
+                "id": "sin_angle",
+                "label": "衍射角正弦",
+                "unit": "1",
+                "expr": "half_width/sqrt(l_screen2**2+half_width**2)"
+              },
+              {
+                "id": "estimate",
+                "label": "本组波长",
+                "unit": "nm",
+                "expr": "a_slit*sin_angle/effective_order"
+              }
+            ]
+          }
+        ],
+        "results": [
+          {
+            "id": "lam_mean",
+            "label": "平均波长",
+            "unit": "nm",
+            "expr": "mean(estimate)",
+            "note": "按讲义侧亮纹近似处理",
+            "uncertainty": "sem(estimate)"
+          },
+          {
+            "id": "lambda_fit",
+            "label": "多级侧亮纹拟合值",
+            "unit": "nm",
+            "expr": "a_slit*slope(effective_order,sin_angle)",
+            "note": "用衍射角正弦对侧亮纹近似级次作线性拟合"
+          }
+        ],
+        "plots": [
+          {
+            "title": "侧亮纹衍射角正弦与近似级次",
+            "table": "pointer_runs",
+            "x": "effective_order",
+            "ys": [
+              "sin_angle"
+            ],
+            "fit": "linear"
+          }
+        ],
+        "preset_links": {
+          "a_slit": "a_mean"
+        }
+      }
+    },
+    {
+      "purpose": "激光笔水平入射手机屏幕（反射二维光栅），在白屏上测量中心亮点到水平方向k级光斑的距离x及手机屏到白屏距离l，计算衍射角与像素尺寸d，并由屏宽估算分辨率。",
+      "concept": "反射光栅正入射光栅方程d sinφk=kλ；小角下sinφk≈tanφk=x/l，故d=kλ/sin(arctan(x/l))；手机像素为正方形网格，水平方向k级光斑间距对应光栅常数即像素尺寸。",
+      "interpretation": "手机屏幕上整齐排列的像素形成反射二维光栅，衍射级次间距x随k线性增大，斜率给出衍射角；由已知λ反求像素间距d，像素越小屏幕像素密度即分辨率越高。",
+      "page": {
+        "id": "phone_grating",
+        "title": "反射光栅法测手机屏幕像素尺寸与分辨率",
+        "unit_system": "SI",
+        "check_dimensions": true,
+        "fields": [
+          {
+            "id": "lam_pointer",
+            "label": "激光笔波长λ",
+            "unit": "nm",
+            "hint": "取前面测得的波长或给定值录入"
+          },
+          {
+            "id": "l_phone",
+            "label": "手机屏到白屏距离l",
+            "unit": "mm",
+            "hint": "卷尺测量手机平面到白屏的垂直距离"
+          },
+          {
+            "id": "phone_width",
+            "label": "手机屏幕宽度",
+            "unit": "mm",
+            "hint": "用直尺测量发光区域宽度"
+          },
+          {
+            "id": "grating_qual",
+            "label": "反射衍射光斑观察",
+            "unit": "文字",
+            "hint": "描述光斑是否对称、水平与竖直方向级次分布",
+            "type": "text"
+          }
+        ],
+        "tables": [
+          {
+            "id": "phone_runs",
+            "title": "手机屏反射衍射光斑测量（平行组）",
+            "rows": 3,
+            "entry_mode": "groups",
+            "columns": [
+              {
+                "id": "k",
+                "label": "水平方向级次k",
+                "unit": "1",
+                "hint": "取正级次整数"
+              },
+              {
+                "id": "x_l",
+                "label": "左侧对应光斑位置",
+                "unit": "mm",
+                "hint": "以中心为原点，左侧坐标"
+              },
+              {
+                "id": "x_r",
+                "label": "右侧对应光斑位置",
+                "unit": "mm",
+                "hint": "以中心为原点，右侧坐标"
+              }
+            ],
+            "derived": [
+              {
+                "id": "half_spacing",
+                "label": "一侧衍射斑到中心距离",
+                "unit": "mm",
+                "expr": "abs(x_r-x_l)/2"
+              },
+              {
+                "id": "sin_phi",
+                "label": "衍射角正弦",
+                "unit": "1",
+                "expr": "half_spacing/sqrt(l_phone**2+half_spacing**2)"
+              },
+              {
+                "id": "d_row",
+                "label": "该方向像素周期",
+                "unit": "mm",
+                "expr": "abs(k)*lam_pointer/sin_phi"
+              }
+            ]
+          }
+        ],
+        "results": [
+          {
+            "id": "d_mean",
+            "label": "测量方向的像素周期",
+            "unit": "mm",
+            "expr": "mean(d_row)",
+            "note": "近正入射，对同一方向的正负级次取对称位置"
+          },
+          {
+            "id": "pixel_count",
+            "label": "测量方向的像素数估计",
+            "unit": "1",
+            "expr": "phone_width/d_mean",
+            "note": "填同方向有效显示宽度；另一方向需重新测量其周期"
+          }
+        ],
+        "plots": [
+          {
+            "title": "衍射角正弦与级次",
+            "table": "phone_runs",
+            "x": "k",
+            "ys": [
+              "sin_phi"
+            ],
+            "fit": "linear"
+          }
+        ],
+        "preset_links": {
+          "lam_pointer": "lam_mean"
+        }
+      }
+    },
+    {
+      "purpose": "将装待测液体的石英比色皿放在转台上，先确定垂直方位角φ0，再旋转角度φ观察条纹吞吐数N，计算偏转角θ=φ-φ0与溶液折射率n，并由标定关系求含糖浓度ρ。",
+      "concept": "光通过旋转介质的光程差变化Δ=Nλ；由几何光程与折射定律推导出含石英比色皿修正的折射率公式（讲义式(6)），其中d为液体厚度、d0为玻璃厚度、n0为玻璃折射率；玻璃附加光程Δ0=4d0(√(n0²-sin²θ)+1-cosθ-n0)。浓度与折射率线性：ρ=(n-1.33574)/0.00119。适用条件：垂直入射方位找准，旋转单调无空程。",
+      "interpretation": "比色皿在垂直位置时光线垂直穿过液体，旋转后光线折射产生附加光程差，等倾圆环中心吞吐条纹数N正比于该光程差；由N与θ可求n，n越大说明糖浓度越高，按实验室标定直线换算ρ。",
+      "page": {
+        "id": "sugar_solution",
+        "title": "旋转比色皿干涉法测液体折射率与含糖浓度",
+        "unit_system": "SI",
+        "check_dimensions": true,
+        "fields": [
+          {
+            "id": "lam_sugar",
+            "label": "激光波长λ",
+            "unit": "nm",
+            "hint": "讲义给出632.8nm，按给定值录入"
+          },
+          {
+            "id": "d_liquid",
+            "label": "液体厚度d",
+            "unit": "mm",
+            "hint": "讲义给出10mm，按给定值录入"
+          },
+          {
+            "id": "d0_glass",
+            "label": "石英玻璃厚度d0",
+            "unit": "mm",
+            "hint": "讲义给出1.25mm，按给定值录入"
+          },
+          {
+            "id": "n0_glass",
+            "label": "石英玻璃折射率n0",
+            "unit": "1",
+            "hint": "讲义给出1.457，按给定值录入"
+          },
+          {
+            "id": "phi0",
+            "label": "垂直方位角φ0",
+            "unit": "deg",
+            "hint": "由顺时针与逆时针首个吞吐条纹位置平均得到，需录入实测值"
+          }
+        ],
+        "tables": [
+          {
+            "id": "sugar_runs",
+            "title": "旋转角度与条纹吞吐测量（多组旋转）",
+            "rows": 3,
+            "entry_mode": "groups",
+            "columns": [
+              {
+                "id": "phi",
+                "label": "转台角度φ",
+                "unit": "deg",
+                "hint": "转台读数值，按斜对角游标读取"
+              },
+              {
+                "id": "N_fr",
+                "label": "条纹吞吐数N",
+                "unit": "1",
+                "hint": "该次旋转过程中条纹冒出或吞下的个数"
+              }
+            ],
+            "derived": [
+              {
+                "id": "theta",
+                "label": "转过的角度",
+                "unit": "deg",
+                "expr": "abs(phi-phi0)"
+              },
+              {
+                "id": "glass_opd",
+                "label": "玻璃附加光程差",
+                "unit": "mm",
+                "expr": "4*d0_glass*(sqrt(n0_glass**2-sin(theta)**2)+1-cos(theta)-n0_glass)"
+              },
+              {
+                "id": "path_ratio",
+                "label": "扣除玻璃后的相对光程变化",
+                "unit": "1",
+                "expr": "(abs(N_fr)*lam_sugar-glass_opd)/d_liquid"
+              },
+              {
+                "id": "n_row",
+                "label": "溶液折射率",
+                "unit": "1",
+                "expr": "((path_ratio/2)**2+(1-cos(theta))*(2-path_ratio))/(2-2*cos(theta)-path_ratio)"
+              }
+            ]
+          }
+        ],
+        "results": [
+          {
+            "id": "n_liquid",
+            "label": "平均折射率",
+            "unit": "1",
+            "expr": "mean(n_row)",
+            "note": "与液体厚度及两壁厚度的定义一致"
+          },
+          {
+            "id": "sugar_content",
+            "label": "含糖浓度（讲义标定刻度）",
+            "unit": "1",
+            "expr": "(n_liquid-1.33574)/0.00119",
+            "note": "采用讲义第 11 页给出的本实验标定关系。结果的数值按原标定浓度刻度读取。"
+          }
+        ],
+        "plots": [
+          {
+            "title": "条纹计数与转角",
+            "table": "sugar_runs",
+            "x": "theta",
+            "ys": [
+              "N_fr"
+            ],
+            "fit": "none"
+          }
+        ]
+      }
+    },
+    {
+      "purpose": "完成光路调节、观察空间频谱、实现方向滤波、低通滤波与高通滤波，分析频谱与像的对应关系。",
+      "concept": "在相干光照明下，透镜后焦面呈现物的空间频谱，焦面上任一点对应物面一个空间频率成分；像面上获得的是参与干涉成像的频谱成分的再次综合。空间频率与谱面坐标满足 fx=x'/(λF)、fy=y'/(λF)。空间滤波通过在谱面上选通或遮挡某些频率成分改变像的结构。",
+      "interpretation": "频谱中心零频对应图像的均匀背景和低频轮廓；离中心越远，频率越高，对应细节越丰富。低通滤波只留零级光时，网格消失而光字保留；方向狭缝保留与狭缝方向垂直的一维条纹；谱面上平移光阑让非零级通过，像面会产生方向性条纹或周期性结构。",
+      "page": {
+        "id": "spatial_filtering",
+        "title": "阿贝成像与空间滤波",
+        "unit_system": "SI",
+        "check_dimensions": true,
+        "fields": [
+          {
+            "id": "wavelength",
+            "label": "激光波长",
+            "unit": "nm",
+            "hint": "由激光器标定或说明书读取"
+          },
+          {
+            "id": "F",
+            "label": "傅里叶透镜焦距",
+            "unit": "mm",
+            "hint": "由透镜镜圈标注读取"
+          }
+        ],
+        "tables": [
+          {
+            "id": "spectrum_frequency",
+            "title": "频谱面衍射点空间频率测量",
+            "rows": 3,
+            "entry_mode": "groups",
+            "columns": [
+              {
+                "id": "x_prime",
+                "label": "谱面衍射点坐标",
+                "unit": "mm",
+                "hint": "以零级光斑为原点，沿水平方向读取衍射点距中心位置"
+              },
+              {
+                "id": "order",
+                "label": "衍射级次",
+                "unit": "1",
+                "hint": "0级记为0，一级记为1，二级记为2"
+              },
+              {
+                "id": "sep_x",
+                "label": "相邻级次间距",
+                "unit": "mm",
+                "hint": "同方向相邻衍射光斑之间距离"
+              }
+            ],
+            "derived": [
+              {
+                "id": "fx",
+                "label": "空间频率",
+                "unit": "1/mm",
+                "expr": "x_prime/(wavelength*F)"
+              }
+            ]
+          },
+          {
+            "id": "filter_observation",
+            "title": "空间滤波观察记录",
+            "rows": 3,
+            "entry_mode": "groups",
+            "columns": [
+              {
+                "id": "filter_type",
+                "label": "滤波器类型",
+                "unit": "文字",
+                "hint": "如小孔、狭缝、圆孔光阑等",
+                "type": "text"
+              },
+              {
+                "id": "filter_size",
+                "label": "通光孔径或缝宽",
+                "unit": "mm",
+                "hint": "由孔径标称或读数读取"
+              },
+              {
+                "id": "filter_angle",
+                "label": "狭缝方向角",
+                "unit": "deg",
+                "hint": "竖直方向记为90，水平方向记为0，45度斜缝记为45"
+              },
+              {
+                "id": "image_feature",
+                "label": "像面主要特征",
+                "unit": "文字",
+                "hint": "如网格消失、字清楚、出现一维条纹等",
+                "type": "text"
+              },
+              {
+                "id": "grid_visible",
+                "label": "网格可见性",
+                "unit": "文字",
+                "hint": "可见/不可见",
+                "type": "text"
+              },
+              {
+                "id": "edge_visible",
+                "label": "边缘细节可见性",
+                "unit": "文字",
+                "hint": "清晰/模糊",
+                "type": "text"
+              }
+            ],
+            "derived": []
+          }
+        ],
+        "results": [],
+        "plots": [
+          {
+            "title": "衍射点坐标与空间频率关系",
+            "table": "spectrum_frequency",
+            "x": "x_prime",
+            "ys": [
+              "fx"
+            ],
+            "fit": "linear"
+          }
+        ]
+      }
+    }
+  ]
+}

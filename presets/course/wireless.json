@@ -1,0 +1,558 @@
+{
+  "id": "wireless",
+  "title": "无线电能传输",
+  "goal": "按照课程讲义记录无线电能传输的实验现象、处理测量数据并核对结果。",
+  "methods": [
+    {
+      "purpose": "用四端引线法消除接触电阻与导线电阻，测量黄铜棒的电阻和电阻率。",
+      "concept": "四端法中电压头B、C间的电压仅为待测低电阻Rx的压降，Rx=U/I；再由电阻率公式ρ=Rx*A/l=Rx*π*(d/2)^2/l求电阻率，其中d为铜棒直径，l为内侧两固定点长度。",
+      "interpretation": "四端法测得的电阻排除了电流回路中接触电阻和导线电阻的贡献，更接近铜棒本身的电阻；由几何尺寸算得的电阻率应与黄铜典型值7×10^-8 Ω·m同数量级。",
+      "page": {
+        "id": "exp_four_terminal",
+        "title": "四端法测铜棒电阻与电阻率",
+        "unit_system": "SI",
+        "check_dimensions": true,
+        "fields": [
+          {
+            "id": "four_current",
+            "label": "恒流源电流",
+            "unit": "A",
+            "hint": "直流电源恒流模式（CC）输出电流读数",
+            "symbol": "I"
+          },
+          {
+            "id": "four_voltage",
+            "label": "四端电压",
+            "unit": "mV",
+            "hint": "数字万用表电压档测B、C两电压头间电压",
+            "symbol": "U"
+          },
+          {
+            "id": "four_diameter",
+            "label": "铜棒直径",
+            "unit": "mm",
+            "hint": "黄铜棒直径，讲义给定6.00mm",
+            "symbol": "d"
+          },
+          {
+            "id": "four_length",
+            "label": "电压头间长度",
+            "unit": "mm",
+            "hint": "内侧两固定点长度，讲义给定250.00mm",
+            "symbol": "l"
+          }
+        ],
+        "tables": [],
+        "results": [
+          {
+            "id": "four_R",
+            "label": "铜棒电阻",
+            "unit": "Ω",
+            "expr": "four_voltage/four_current",
+            "note": "由Rx=U/I计算",
+            "symbol": "R"
+          },
+          {
+            "id": "four_rho",
+            "label": "铜棒电阻率",
+            "unit": "Ω*m",
+            "expr": "four_R*pi*(four_diameter/2)**2/four_length",
+            "note": "由ρ=Rx*A/l计算，与黄铜约7e-8 Ω·m比较",
+            "symbol": "ρ"
+          }
+        ],
+        "plots": []
+      }
+    },
+    {
+      "purpose": "用LCR仪测量两个线圈的自感；在不同间距s下分别测量顺串和逆串总电感，计算互感系数M和耦合系数k。",
+      "concept": "顺串L顺=LA+LB+2M，逆串L逆=LA+LB-2M；由此M1=(L顺-LA-LB)/2、M2=(LA+LB-L逆)/2；耦合系数k=M/√(LA*LB)。",
+      "interpretation": "同一间距下顺串总电感大于逆串总电感；间距s增大时互感M减小、耦合系数k减小，体现磁场耦合随距离减弱。由顺串和逆串两种接法得到的M与k可互相校验。",
+      "page": {
+        "id": "exp_lcr_self_mutual",
+        "title": "LCR法测自感、互感与耦合系数",
+        "unit_system": "SI",
+        "check_dimensions": true,
+        "fields": [
+          {
+            "id": "lcr_LA",
+            "label": "线圈A自感",
+            "unit": "mH",
+            "hint": "LCR仪电感L档夹线圈A红黑插口读数"
+          },
+          {
+            "id": "lcr_LB",
+            "label": "线圈B自感",
+            "unit": "mH",
+            "hint": "LCR仪电感L档夹线圈B红黑插口读数"
+          }
+        ],
+        "tables": [
+          {
+            "id": "lcr_coupling_table",
+            "title": "不同间距下顺串/逆串总电感与互感、耦合系数",
+            "rows": 3,
+            "entry_mode": "groups",
+            "columns": [
+              {
+                "id": "lcr_s",
+                "label": "线圈间距s",
+                "unit": "mm",
+                "hint": "刻度尺读取两线圈间隔，从0mm起每1cm测一组，至少6组"
+              },
+              {
+                "id": "lcr_Lseries_forward",
+                "label": "顺串总电感L顺",
+                "unit": "mH",
+                "hint": "LCR仪电感档测两线圈顺串（首尾相接、磁通加强）总电感"
+              },
+              {
+                "id": "lcr_Lseries_reverse",
+                "label": "逆串总电感L逆",
+                "unit": "mH",
+                "hint": "LCR仪电感档测两线圈逆串（尾尾相接、磁通减弱）总电感"
+              }
+            ],
+            "derived": [
+              {
+                "id": "lcr_M_from_forward",
+                "label": "顺串法互感M1",
+                "unit": "mH",
+                "expr": "(lcr_Lseries_forward-lcr_LA-lcr_LB)/2"
+              },
+              {
+                "id": "lcr_M_from_reverse",
+                "label": "逆串法互感M2",
+                "unit": "mH",
+                "expr": "(lcr_LA+lcr_LB-lcr_Lseries_reverse)/2"
+              },
+              {
+                "id": "lcr_k_from_forward",
+                "label": "顺串法耦合系数k1",
+                "unit": "1",
+                "expr": "(lcr_Lseries_forward-lcr_LA-lcr_LB)/(2*sqrt(lcr_LA*lcr_LB))"
+              },
+              {
+                "id": "lcr_k_from_reverse",
+                "label": "逆串法耦合系数k2",
+                "unit": "1",
+                "expr": "(lcr_LA+lcr_LB-lcr_Lseries_reverse)/(2*sqrt(lcr_LA*lcr_LB))"
+              },
+              {
+                "id": "k_pair",
+                "label": "同一间距两种接法的平均耦合系数",
+                "unit": "1",
+                "expr": "(lcr_k_from_forward+lcr_k_from_reverse)/2"
+              }
+            ]
+          }
+        ],
+        "results": [],
+        "plots": [
+          {
+            "title": "耦合系数k与线圈间距s关系（LCR法）",
+            "table": "lcr_coupling_table",
+            "x": "lcr_s",
+            "ys": [
+              "lcr_k_from_forward"
+            ],
+            "fit": "none"
+          },
+          {
+            "title": "互感系数M与线圈间距s关系（LCR法）",
+            "table": "lcr_coupling_table",
+            "x": "lcr_s",
+            "ys": [
+              "lcr_M_from_forward"
+            ],
+            "fit": "none"
+          }
+        ]
+      }
+    },
+    {
+      "purpose": "用示波器观察LC串联电路VA与VRef同相确定谐振频率f0；由串联分压求总寄生电阻RLC；测f1、f2求Q值，并计算谐振法电感L和电容C。",
+      "concept": "谐振时f0=1/(2π√(LC))，ZA=RLC且VA与VRef同相；RLC=RRef*VA/VRef；Q=f0/(f2-f1)=2πf0L/RLC=1/(2πf0 C RLC)，由此L=Q*RLC/(2πf0)、C=1/(2πf0*Q*RLC)。f1、f2处相位差φ=±arctan[RLC/(RLC+RRef)]。",
+      "interpretation": "VA与VRef同相时电路处于谐振，总阻抗为纯电阻且最小；谐振时VA与VRef的峰峰值之比给出寄生电阻RLC。f1、f2间距反映谐振峰宽度，Q值越高峰越尖锐、带宽越窄；由Q与f0反推的L、C应与器件标称值（约5.3mH、330pF）一致。",
+      "page": {
+        "id": "exp_lc_resonance",
+        "title": "LC串联谐振频率、Q值与寄生电阻",
+        "unit_system": "SI",
+        "check_dimensions": true,
+        "fields": [
+          {
+            "id": "res_Rref",
+            "label": "采样电阻RRef",
+            "unit": "Ω",
+            "hint": "讲义给定68Ω，作为可录入标定值"
+          },
+          {
+            "id": "res_f0",
+            "label": "谐振频率f0",
+            "unit": "kHz",
+            "hint": "调节信号源频率使CH1(VA)与CH2(VRef)同相时的频率，精度0.01kHz"
+          },
+          {
+            "id": "res_VA_pp",
+            "label": "谐振时VA峰峰值",
+            "unit": "V",
+            "hint": "谐振频率f0处示波器CH1测得的VA峰峰值"
+          },
+          {
+            "id": "res_Vref_pp",
+            "label": "谐振时VRef峰峰值",
+            "unit": "V",
+            "hint": "谐振频率f0处示波器CH2测得的VRef峰峰值"
+          },
+          {
+            "id": "res_f1",
+            "label": "半功率频率f1",
+            "unit": "kHz",
+            "hint": "调节频率使VA与VRef相位差为φ（或3dB带宽法）时记录的下侧频率"
+          },
+          {
+            "id": "res_f2",
+            "label": "半功率频率f2",
+            "unit": "kHz",
+            "hint": "调节频率使VA与VRef相位差为φ（或3dB带宽法）时记录的上侧频率"
+          }
+        ],
+        "tables": [],
+        "results": [
+          {
+            "id": "res_RLC",
+            "label": "总寄生电阻RLC",
+            "unit": "Ω",
+            "expr": "res_Rref*res_VA_pp/res_Vref_pp",
+            "note": "谐振时串联分压RLC=RRef*VA/VRef"
+          },
+          {
+            "id": "res_Q",
+            "label": "品质因数Q",
+            "unit": "1",
+            "expr": "res_f0/(res_f2-res_f1)",
+            "note": "3dB带宽法Q=f0/(f2-f1)"
+          },
+          {
+            "id": "res_phi",
+            "label": "f1/f2处相位差φ",
+            "unit": "deg",
+            "expr": "atan(res_RLC/(res_RLC+res_Rref))",
+            "note": "φ=±arctan[RLC/(RLC+RRef)]，用于指导f1、f2调节"
+          },
+          {
+            "id": "res_L_resonance",
+            "label": "谐振法电感L",
+            "unit": "mH",
+            "expr": "res_Q*res_RLC/(2*pi*res_f0)",
+            "note": "由Q=2πf0L/RLC反解L=Q*RLC/(2πf0)"
+          },
+          {
+            "id": "res_C_resonance",
+            "label": "谐振法电容C",
+            "unit": "pF",
+            "expr": "1/(2*pi*res_f0*res_Q*res_RLC)",
+            "note": "由Q=1/(2πf0 C RLC)反解C=1/(2πf0 Q RLC)"
+          }
+        ],
+        "plots": []
+      }
+    },
+    {
+      "purpose": "按图9连接两个互感耦合的LC串联谐振电路，观察V2~f曲线分裂，测量三种耦合状态下的f1、f2，计算频率分裂法耦合系数k并判断耦合状态。",
+      "concept": "双峰分裂频率与单峰带宽取自不同的曲线特征。观察间距变化，分别记录双峰、临界及单峰形态。",
+      "interpretation": "调谐至相同谐振频率的两个回路在过耦合时可由两个极大值估算耦合系数。单峰响应取峰值幅度的 1/√2 处两个频率，求带宽与曲线的实测品质因数。",
+      "page": {
+        "id": "exp_coupled_lc",
+        "title": "耦合LC谐振电路的耦合系数与耦合状态",
+        "unit_system": "SI",
+        "check_dimensions": true,
+        "fields": [
+          {
+            "id": "cpl_Rp1",
+            "label": "并联电阻RP1",
+            "unit": "Ω",
+            "hint": "讲义给定10Ω"
+          },
+          {
+            "id": "cpl_Rp2",
+            "label": "负载电阻RP2",
+            "unit": "Ω",
+            "hint": "讲义给定10Ω"
+          },
+          {
+            "id": "cpl_V0_pp",
+            "label": "信号源电动势峰峰值V0",
+            "unit": "V",
+            "hint": "信号源设置值，讲义建议20V峰峰值"
+          },
+          {
+            "id": "cpl_QLC",
+            "label": "LC回路品质因数Q",
+            "unit": "1",
+            "hint": "引用本方法独立录入的谐振Q值，用于临界耦合判据k=1/Q"
+          }
+        ],
+        "tables": [
+          {
+            "id": "cpl_state_table",
+            "title": "过耦合：两个谐振峰",
+            "rows": 3,
+            "entry_mode": "groups",
+            "columns": [
+              {
+                "id": "cpl_s",
+                "label": "线圈间距s",
+                "unit": "mm",
+                "hint": "记录出现两个可分辨峰值时的线圈间距。"
+              },
+              {
+                "id": "cpl_f1",
+                "label": "低频谐振峰f1",
+                "unit": "kHz",
+                "hint": "扫频曲线上较低频率处的局部极大值。"
+              },
+              {
+                "id": "cpl_f2",
+                "label": "高频谐振峰f2",
+                "unit": "kHz",
+                "hint": "同一次扫频中较高频率处的局部极大值。"
+              },
+              {
+                "id": "cpl_V2max",
+                "label": "V2峰值",
+                "unit": "V",
+                "hint": "示波器CH2测得V2峰峰值最大值"
+              }
+            ],
+            "derived": [
+              {
+                "id": "cpl_k_freq",
+                "label": "频率分裂法耦合系数k",
+                "unit": "1",
+                "expr": "(cpl_f2**2-cpl_f1**2)/(cpl_f2**2+cpl_f1**2)"
+              },
+              {
+                "id": "cpl_ratio_kQ",
+                "label": "kQ乘积",
+                "unit": "1",
+                "expr": "cpl_k_freq*cpl_QLC"
+              }
+            ]
+          },
+          {
+            "id": "cpl_single_peak",
+            "title": "单峰响应：半功率带宽",
+            "rows": 3,
+            "entry_mode": "groups",
+            "columns": [
+              {
+                "id": "single_s",
+                "label": "线圈间距",
+                "unit": "mm",
+                "hint": "记录出现单个峰值时的线圈间距。"
+              },
+              {
+                "id": "single_state",
+                "label": "观察到的峰形",
+                "unit": "文字",
+                "hint": "记录尖峰或临界附近的平顶等观察。",
+                "type": "text"
+              },
+              {
+                "id": "single_f0",
+                "label": "峰中心频率",
+                "unit": "kHz",
+                "hint": "在单峰峰顶读取。"
+              },
+              {
+                "id": "single_low",
+                "label": "低端半功率频率",
+                "unit": "kHz",
+                "hint": "在峰值幅度的 1/√2 处读取低频侧频率。"
+              },
+              {
+                "id": "single_high",
+                "label": "高端半功率频率",
+                "unit": "kHz",
+                "hint": "在同一幅度处读取高频侧频率。"
+              }
+            ],
+            "derived": [
+              {
+                "id": "single_bw",
+                "label": "半功率带宽",
+                "unit": "kHz",
+                "expr": "single_high-single_low"
+              },
+              {
+                "id": "single_q",
+                "label": "单峰响应实测品质因数",
+                "unit": "1",
+                "expr": "single_f0/single_bw"
+              }
+            ]
+          }
+        ],
+        "results": [],
+        "plots": [
+          {
+            "title": "耦合系数k与线圈间距s关系（频率分裂法）",
+            "table": "cpl_state_table",
+            "x": "cpl_s",
+            "ys": [
+              "cpl_k_freq"
+            ],
+            "fit": "none"
+          }
+        ]
+      }
+    },
+    {
+      "purpose": "计算信号源最大平均输出功率P0及匹配电阻；按图10在不同间距s下设置理论最佳负载RD，调谐使V2最大，测量并计算传输效率η。",
+      "concept": "信号源内阻R0=50Ω，匹配时外接电阻R=R0，P0=V0,rms^2/(4R0)，V0,rms=V0,pp/(2√2)；理论最佳负载RD=(2πf0*k*L)^2/(R0+RLC)+RLC；传输效率η=P_Load/P0=(V2,pp^2/(8RD))/P0。",
+      "interpretation": "负载取理论匹配值时负载吸收功率最大，效率η最高；间距s增大时k减小，最佳负载与效率随之下降。比较各间距下的η可评估无线输电在工程应用中的可行性。",
+      "page": {
+        "id": "exp_transfer_efficiency",
+        "title": "两个耦合LC谐振电路的传输效率",
+        "unit_system": "SI",
+        "check_dimensions": true,
+        "fields": [
+          {
+            "id": "eff_R0",
+            "label": "信号源内阻R0",
+            "unit": "Ω",
+            "hint": "讲义给定50Ω"
+          },
+          {
+            "id": "eff_V0_pp",
+            "label": "信号源电动势峰峰值V0",
+            "unit": "V",
+            "hint": "信号源设置值20V峰峰值"
+          },
+          {
+            "id": "eff_RLC_avg",
+            "label": "两线圈总寄生电阻平均值RLC",
+            "unit": "Ω",
+            "hint": "由A部分两个线圈RLC取平均后录入"
+          },
+          {
+            "id": "eff_L_avg",
+            "label": "两线圈自感平均值L",
+            "unit": "mH",
+            "hint": "由A部分两个线圈自感取平均后录入"
+          },
+          {
+            "id": "eff_f0_avg",
+            "label": "两谐振频率平均值f0",
+            "unit": "kHz",
+            "hint": "由A部分两线圈谐振频率取平均后录入"
+          }
+        ],
+        "tables": [
+          {
+            "id": "eff_table",
+            "title": "不同间距下最佳负载与传输效率",
+            "rows": 3,
+            "entry_mode": "groups",
+            "columns": [
+              {
+                "id": "eff_s",
+                "label": "线圈间距s",
+                "unit": "mm",
+                "hint": "与耦合系数测量对应的间距"
+              },
+              {
+                "id": "eff_k",
+                "label": "耦合系数k",
+                "unit": "1",
+                "hint": "该间距下由频率分裂法或LCR法得到的k值"
+              },
+              {
+                "id": "eff_RD_set",
+                "label": "设定负载电阻RD",
+                "unit": "Ω",
+                "hint": "可编程电阻板设置为理论最佳负载值"
+              },
+              {
+                "id": "eff_V2_pp",
+                "label": "负载电压V2峰峰值",
+                "unit": "V",
+                "hint": "调谐至V2最大后示波器CH2读数"
+              },
+              {
+                "id": "eff_f_meas",
+                "label": "调谐频率f",
+                "unit": "kHz",
+                "hint": "V2最大时信号源频率读数"
+              }
+            ],
+            "derived": [
+              {
+                "id": "eff_RD_theory",
+                "label": "理论最佳负载RD",
+                "unit": "Ω",
+                "expr": "(2*pi*eff_f0_avg*eff_k*eff_L_avg)**2/(eff_R0+eff_RLC_avg)+eff_RLC_avg"
+              },
+              {
+                "id": "eff_P_load",
+                "label": "负载功率P_Load",
+                "unit": "mW",
+                "expr": "eff_V2_pp**2/(8*eff_RD_set)"
+              },
+              {
+                "id": "eff_eta",
+                "label": "传输效率η",
+                "unit": "1",
+                "expr": "eff_P_load/((eff_V0_pp/(2*sqrt(2)))**2/(4*eff_R0))"
+              }
+            ]
+          }
+        ],
+        "results": [
+          {
+            "id": "eff_R_match",
+            "label": "最大功率匹配外接电阻",
+            "unit": "Ω",
+            "expr": "eff_R0",
+            "note": "匹配条件R=R0"
+          },
+          {
+            "id": "eff_P0",
+            "label": "信号源最大平均输出功率P0",
+            "unit": "mW",
+            "expr": "(eff_V0_pp/(2*sqrt(2)))**2/(4*eff_R0)",
+            "note": "P0=V0,rms^2/(4R0)，V0,rms=V0,pp/(2√2)"
+          },
+          {
+            "id": "eff_eta_max",
+            "label": "最大传输效率",
+            "unit": "1",
+            "expr": "max(eff_eta)",
+            "note": "各间距效率中的最大值，用于评价工程应用可能性"
+          }
+        ],
+        "plots": [
+          {
+            "title": "传输效率η与线圈间距s关系",
+            "table": "eff_table",
+            "x": "eff_s",
+            "ys": [
+              "eff_eta"
+            ],
+            "fit": "none"
+          },
+          {
+            "title": "理论最佳负载RD与线圈间距s关系",
+            "table": "eff_table",
+            "x": "eff_s",
+            "ys": [
+              "eff_RD_theory"
+            ],
+            "fit": "none"
+          }
+        ]
+      }
+    }
+  ]
+}

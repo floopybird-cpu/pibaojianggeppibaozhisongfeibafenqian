@@ -14,7 +14,8 @@ from contextlib import contextmanager
 from urllib import request, parse, error
 import xml.etree.ElementTree as ET
 
-from .model_stream import StreamInterrupted
+from .model_stream import StreamInterrupted, ChatChoice
+from .model_content import argument_text, content_channels
 
 
 def public_url(url):
@@ -156,8 +157,11 @@ class ModelClient:
                     'tools':runtime.blob(body.get('tools',[])),'request_hash':request_hash})
             protocol='responses' if path=='/responses' else 'search' if path.endswith('/tools/search') else 'chat'
             capture=runtime.response_body(identity,job_id,protocol) if runtime else None
+            received=False
             start=time.monotonic();partial={};last_progress=[0,''];provider_id=None;result=None
             def progress(phase):
+                nonlocal received
+                received=True
                 moment=time.monotonic()
                 if cancelled():raise InterruptedError('用户取消了当前模型返回')
                 if runtime and (phase!=last_progress[1] or moment-last_progress[0]>.75):
@@ -216,6 +220,8 @@ class ModelClient:
                     is_cancelled=cancelled()
                     finish('unknown',reason,state='cancelled' if is_cancelled else 'transport_interrupted')
                     if is_cancelled:raise InterruptedError('用户取消了当前模型返回') from None
+                    if received and getattr(self._local,'stage_request',False):
+                        raise ValueError("本次结构化提交在传输途中中断；已保存此前完成的步骤。继续生成可接续当前步骤。") from None
                     if attempt<2:
                         if runtime:runtime.request_progress(identity,'连接中断，正在重新请求完整回复')
                         time.sleep(3 if attempt==0 else 8);continue
@@ -244,6 +250,7 @@ class ModelClient:
         elif structured:
             self.structured_event('structured_output_fallback',{'reason':'当前服务商未声明原生 schema 输出能力，沿用已配置的工具协议。','protocol':opts['protocol']})
         effort=opts["thinking_depth"]
+        self._local.stage_request=bool(opts.get('_stage_request'))
         self._local.purpose=opts.get('_purpose','model');self._local.thinking_depth=effort
         streaming=bool(opts.get('_stream',bool((getattr(self._local,'scope',None) or {}).get('job_id'))))
         if effort not in ("off","low","high","max"):raise ValueError("不支持的思考深度")
@@ -298,10 +305,12 @@ class ModelClient:
                     for child in value:find_urls(child)
             for item in output:
                 if item.get("type")=="message":
-                    for block in item.get("content",[]):
-                        if block.get("type")=="output_text":texts.append(block.get("text",""));find_urls(block.get("annotations",[]))
+                    msg=content_channels({"content":item.get("content")})
+                    if msg.get("refusal"):raise ValueError("模型未提交结果："+msg["refusal"])
+                    if msg.get("content"):texts.append(msg["content"])
+                    find_urls(msg.get("annotations",[]))
                 elif item.get("type")=="function_call":
-                    calls.append({"id":item["call_id"],"type":"function","function":{"name":item["name"],"arguments":item["arguments"]}})
+                    calls.append({"id":item["call_id"],"type":"function","function":{"name":item["name"],"arguments":argument_text(item["arguments"])}})
                 elif item.get("type")=="web_search_call":searches.append(item);find_urls(item)
             return {"role":"assistant","content":"\n".join(texts),"tool_calls":calls,"_native_output":output,"_web_citations":citations,"_web_search_calls":searches},self.accounted_usage(response)
         body={"model":config["model"],"messages":[{k:v for k,v in m.items() if not k.startswith('_')} for m in messages],"stream":streaming}
@@ -327,7 +336,12 @@ class ModelClient:
         if result["choices"][0].get("finish_reason")=="length":raise ValueError("模型输出达到上限；未把截断内容当成完整成果")
         if result["choices"][0].get("finish_reason") in ('aborted','content_filter','insufficient_system_resource'):
             raise ValueError('模型未完成回复：'+result['choices'][0]['finish_reason'])
-        return result["choices"][0]["message"],self.accounted_usage(result)
+        choice=result["choices"][0]
+        normalized=ChatChoice(choice.get("index",0))
+        normalized.update(choice,{})
+        message=normalized.result()["message"]
+        if message.get("refusal"):raise ValueError("模型未提交结果："+message["refusal"])
+        return message,self.accounted_usage(result)
 
     def structured_event(self,name,value):
         scope=getattr(self._local,'scope',None) or {'runtime':self.runtime,'job_id':None}

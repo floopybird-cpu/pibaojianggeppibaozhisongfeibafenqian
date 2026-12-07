@@ -206,6 +206,30 @@ class Store:
 
     def asset_path(self, relative):
         path = (self.authority / relative).resolve()
-        if not (path.is_relative_to(self.assets) or path.is_relative_to(self.originals)) or not path.is_file() or path.is_symlink():
+        if not (path.is_relative_to(self.assets) or path.is_relative_to(self.originals)) or path.is_symlink():
+            raise ValueError("资产路径无效")
+        if not path.is_file() and path.parent.parent == self.originals:
+            import re
+            match=re.fullmatch(r"page-([1-9]\d*)\.png",path.name)
+            sid=path.parent.name
+            record=self.one("SELECT original,metadata FROM sources WHERE id=?",(sid,))
+            if record and json.loads(record["metadata"]).get("course_original"):
+                original=(self.authority / record["original"]).resolve()
+                if not original.is_file():
+                    raise ValueError("请将配套的“课程原件”文件夹放在启动程序旁，再打开课内实验，即可查阅这份原页。")
+                if match and original.parent == path.parent and original.name=="original.pdf":
+                    import pymupdf, tempfile
+                    with pymupdf.open(original) as pdf:
+                        number=int(match[1])
+                        if 1<=number<=len(pdf):
+                            pixels=pdf[number-1].get_pixmap(matrix=pymupdf.Matrix(1.5,1.5),alpha=False)
+                            with tempfile.NamedTemporaryFile(dir=path.parent,suffix=".png",delete=False) as tmp:
+                                cached=Path(tmp.name)
+                            try:
+                                pixels.save(cached)
+                                cached.replace(path)
+                            finally:
+                                cached.unlink(missing_ok=True)
+        if not path.is_file():
             raise ValueError("资产路径无效")
         return path

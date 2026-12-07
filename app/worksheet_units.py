@@ -11,7 +11,7 @@ UNITS={
     "s":1,"ms":1e-3,"us":1e-6,"ns":1e-9,"min":60,"h":3600,
     "L":1e-3,"mL":1e-6,"uL":1e-9,"K":1,"degC":1,"A":1,"mA":1e-3,"uA":1e-6,
     "V":1,"mV":1e-3,"uV":1e-6,"Ohm":1,"kOhm":1e3,"MOhm":1e6,"mOhm":1e-3,
-    "N":1,"mN":1e-3,"Pa":1,"hPa":100,"kPa":1e3,"MPa":1e6,"bar":1e5,
+    "N":1,"mN":1e-3,"Pa":1,"hPa":100,"kPa":1e3,"MPa":1e6,"GPa":1e9,"bar":1e5,
     "J":1,"mJ":1e-3,"kJ":1e3,"W":1,"mW":1e-3,"uW":1e-6,"kW":1e3,
     "Hz":1,"kHz":1e3,"MHz":1e6,"GHz":1e9,"F":1,"uF":1e-6,"nF":1e-9,"pF":1e-12,
     "H":1,"mH":1e-3,"uH":1e-6,"T":1,"mT":1e-3,"C":1,"mol":1,"cd":1,
@@ -73,7 +73,7 @@ for _symbols,_powers in (
     ("s ms us ns min h",(0,0,1,0,0,0,0)),("A mA uA",(0,0,0,1,0,0,0)),
     ("K degC",(0,0,0,0,1,0,0)),("mol",(0,0,0,0,0,1,0)),("cd",(0,0,0,0,0,0,1)),
     ("L mL uL",(0,3,0,0,0,0,0)),("N mN",(1,1,-2,0,0,0,0)),
-    ("Pa hPa kPa MPa bar",(1,-1,-2,0,0,0,0)),("J mJ kJ",(1,2,-2,0,0,0,0)),
+    ("Pa hPa kPa MPa GPa bar",(1,-1,-2,0,0,0,0)),("J mJ kJ",(1,2,-2,0,0,0,0)),
     ("W mW uW kW",(1,2,-3,0,0,0,0)),("V mV uV",(1,2,-3,-1,0,0,0)),
     ("Ohm kOhm MOhm mOhm",(1,2,-3,-2,0,0,0)),("S",(-1,-2,3,2,0,0,0)),
     ("Hz kHz MHz GHz",(0,0,-1,0,0,0,0)),("F uF nF pF",(-1,-2,4,2,0,0,0)),
@@ -197,13 +197,13 @@ def check_formula_dimensions(node, units, output_unit, label):
             if name=="r2":return UNITLESS
             if name in ("intercept","intercept_se"):return y
             return product_dimensions(y,x,-1)
-        if name=="integral":return product_dimensions(*args)
+        if name in ("integral","cumulative_integral"):return product_dimensions(*args)
         if name=="sqrt":return power_dimension(args[0],Fraction(1,2))
         if name=="count":return UNITLESS
         if name in ("hypot","atan2"):
             require(args[0],args[1])
             return args[0] if name=="hypot" else UNITLESS
-        if name in ("exp","log","log10","sin","cos","tan","atan"):
+        if name in ("exp","log","log10","sin","cos","tan","atan","asin"):
             require(args[0],UNITLESS)
             return UNITLESS
         if name=="lag" and len(args)>1:require(args[1],UNITLESS)

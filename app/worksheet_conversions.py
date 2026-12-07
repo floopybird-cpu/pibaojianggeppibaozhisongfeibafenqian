@@ -13,7 +13,11 @@ CLAUSES = re.compile(r"[；;。\n]")
 
 def unit_factors(equation, readings):
     factors = {}
-    for clause in CLAUSES.split(equation.get("bindings", "")):
+    previous = ""
+    for clause in CLAUSES.split(equation["bindings"] if isinstance(equation.get("bindings"), str) else ""):
+        group = bool(re.search(r"二者|两者|各量|均(?:以|按|需)|分别(?:乘|除)|各自(?:乘|除)",clause))
+        names_context = (previous+"；"+clause) if group else clause
+        previous = clause
         matches = list(CONVERSION.finditer(clause))
         if len(matches) != 1:
             continue
@@ -22,7 +26,7 @@ def unit_factors(equation, readings):
         for field in readings:
             unit = field["unit"]
             names = [name for name in (field["id"], field["label"], field.get("symbol")) if name]
-            if not any(re.search(r"(?<![\w.])" + re.escape(name) + r"(?![A-Za-z0-9_])", clause) for name in names):
+            if not any(re.search(r"(?<![A-Za-z0-9_.])" + re.escape(name) + r"(?![A-Za-z0-9_])", names_context) for name in names):
                 continue
             if not re.search(r"(?<![A-Za-z])" + re.escape(unit) + r"(?![A-Za-z])", clause):
                 continue
@@ -37,9 +41,9 @@ def unit_factors(equation, readings):
                     candidates.append((field["id"], ratio))
             except ValueError:
                 continue
-        if len(candidates) == 1:
-            key, ratio = candidates[0]
-            factors[key] = ratio
+        if len(candidates) == 1 or group:
+            for key, ratio in candidates:
+                factors[key] = ratio
     return factors
 
 

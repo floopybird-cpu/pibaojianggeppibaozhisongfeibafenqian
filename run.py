@@ -14,6 +14,7 @@ from app import __version__
 
 def main():
     parser=argparse.ArgumentParser(description="Independent local physics experiment assistant")
+    parser.add_argument("--course",action="store_true",help="打开六项课内实验的独立资料库")
     parser.add_argument("--data-dir",type=Path)
     parser.add_argument("--products-dir",type=Path)
     parser.add_argument("--port",type=int,default=0)
@@ -30,6 +31,9 @@ def main():
         if args.products_dir is None:
             documents = QStandardPaths.writableLocation(QStandardPaths.DocumentsLocation)
             args.products_dir = Path(documents) / "物理实验助手" / "生成产物"
+    if args.course:
+        from app.course_presets import library_name
+        default_data=default_data.parent/library_name(directory)
     data=(args.data_dir or default_data).resolve()
     data.mkdir(parents=True,exist_ok=True)
     lock=(data/"host.lock").open("a+b")
@@ -51,6 +55,9 @@ def main():
     if args.web_dev and not (directory/"web/dist/main.js").exists():
         raise SystemExit("前端构建缺失，请按 README 运行 npm ci 和 npm run build")
     app=Application(directory,data,products_root=args.products_dir)
+    if args.course:
+        from app.course_presets import install
+        install(app,directory/"presets"/"course",directory/"课程原件")
     if not args.web_dev:
         from app.native import run_native
         print("Physics Harness",__version__,"native desktop ready",flush=True)

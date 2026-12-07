@@ -1,0 +1,935 @@
+{
+  "id": "rlc",
+  "title": "RLC 电路与阻尼振荡",
+  "goal": "按照课程讲义记录RLC 电路与阻尼振荡的实验现象、处理测量数据并核对结果。",
+  "methods": [
+    {
+      "purpose": "以方波驱动RLC串联电路，用示波器观察阻尼振荡，测量衰减时间常数，检验临界阻尼条件，并观察R、C互换后的vR(t)波形。",
+      "concept": "欠阻尼vC(t)=Ae^{-βt}cos(ωt+φ)，β=R/(2L)，τ=1/β=2L/R，ω=√(1/(LC)-(R/2L)²)。临界阻尼条件(Rc/2L)²=1/(LC)，即Rc=2√(L/C)。三种阻尼由(R/2L)²与1/(LC)比较判定：过阻尼振荡不明显，临界阻尼最快回到平衡，欠阻尼振荡衰减。R与C互换后CH2改测vR(t)=R i(t)。",
+      "interpretation": "方波跳变后CH2的振荡波形直接显示vC(t)的阻尼振荡。欠阻尼时测量连续峰峰幅值随时间的衰减符合指数规律，其时间常数τ与2L/R比较；临界阻尼时调节可变电阻至振荡刚好消失，此时电阻值Rc应与2√(L/C)相符；互换R和C后CH2显示vR(t)，其相位与vC(t)在欠阻尼下近似相差π/2。",
+      "page": {
+        "id": "damping_oscillation",
+        "title": "阻尼振荡（方波驱动）",
+        "unit_system": "SI",
+        "check_dimensions": true,
+        "fields": [
+          {
+            "id": "L_val",
+            "label": "电感量L",
+            "unit": "mH",
+            "hint": "讲义标称20 mH，按实测或标称值录入",
+            "symbol": "L"
+          },
+          {
+            "id": "C_val",
+            "label": "电容量C",
+            "unit": "μF",
+            "hint": "讲义标称0.01 μF，按实测或标称值录入",
+            "symbol": "C"
+          },
+          {
+            "id": "Rc_meas",
+            "label": "临界阻尼时取下可变电阻测得的阻值Rc",
+            "unit": "Ω",
+            "hint": "步骤4.1.2，调至临界阻尼后取下可变电阻器，用数字万用表量取",
+            "symbol": "R_m"
+          },
+          {
+            "id": "R_decay",
+            "label": "衰减测量时的总串联电阻",
+            "unit": "Ω",
+            "hint": "步骤4.1.3，调到数百欧姆，记录实际阻值",
+            "symbol": "R"
+          }
+        ],
+        "tables": [
+          {
+            "id": "damping_waveform_qualitative",
+            "title": "三种阻尼波形定性观察记录表",
+            "rows": 3,
+            "entry_mode": "groups",
+            "columns": [
+              {
+                "id": "damping_type",
+                "label": "阻尼类型",
+                "unit": "文字",
+                "hint": "填写：欠阻尼/临界阻尼/过阻尼",
+                "type": "text"
+              },
+              {
+                "id": "vC_waveform",
+                "label": "CH2 vC(t)波形描述",
+                "unit": "文字",
+                "hint": "记录振荡有无、周期数、回到平衡的快慢",
+                "type": "text"
+              },
+              {
+                "id": "R_var_setting",
+                "label": "可变电阻调节值",
+                "unit": "Ω",
+                "hint": "记录调节至该波形时的可变电阻读数"
+              },
+              {
+                "id": "vR_waveform",
+                "label": "互换R、C后CH2 vR(t)波形描述",
+                "unit": "文字",
+                "hint": "步骤4.1.4，记录波形形状及相对vC的相位关系",
+                "type": "text"
+              }
+            ],
+            "derived": []
+          },
+          {
+            "id": "damping_decay_peaks",
+            "title": "欠阻尼振荡峰值衰减测量表",
+            "rows": 3,
+            "entry_mode": "groups",
+            "columns": [
+              {
+                "id": "peak_index_n",
+                "label": "峰序号n",
+                "unit": "1",
+                "hint": "从方波跳变后第一个峰开始连续编号",
+                "symbol": "n"
+              },
+              {
+                "id": "t_n",
+                "label": "峰出现时刻t",
+                "unit": "ms",
+                "hint": "从示波器时间轴读取，以方波跳变时刻为起点",
+                "symbol": "t_n"
+              },
+              {
+                "id": "V_peak_n",
+                "label": "vC峰值幅度",
+                "unit": "V",
+                "hint": "CH2对应峰相对平衡位置的幅度（取绝对值）",
+                "symbol": "U_n"
+              }
+            ],
+            "derived": [
+              {
+                "id": "ln_V",
+                "label": "ln(V_peak_n)",
+                "unit": "1",
+                "expr": "log(abs(V_peak_n)/quantity(1,'V'))",
+                "symbol": "y_n"
+              }
+            ]
+          }
+        ],
+        "results": [
+          {
+            "id": "rc",
+            "label": "理论临界总串联电阻",
+            "unit": "Ω",
+            "expr": "2*sqrt(L_val/C_val)",
+            "note": "量得的总回路电阻与之比较，含线圈、信号源等串联内阻",
+            "symbol": "R_c"
+          },
+          {
+            "id": "beta",
+            "label": "理论衰减常数",
+            "unit": "1/s",
+            "expr": "R_decay/(2*L_val)",
+            "note": "R 为总串联电阻",
+            "symbol": "β"
+          },
+          {
+            "id": "tau_theory",
+            "label": "理论振幅衰减时间",
+            "unit": "s",
+            "expr": "1/beta",
+            "note": "振幅包络 e⁻ᵝᵗ",
+            "symbol": "τ_{th}"
+          },
+          {
+            "id": "tau_fit",
+            "label": "实测衰减时间",
+            "unit": "s",
+            "expr": "-1/slope(t_n,ln_V)",
+            "note": "取欠阻尼同向峰，峰高相对稳态基线",
+            "symbol": "τ_{fit}"
+          },
+          {
+            "id": "omega_d",
+            "label": "阻尼振荡角频率",
+            "unit": "rad/s",
+            "expr": "sqrt(1/(L_val*C_val)-beta**2)",
+            "note": "仅用于欠阻尼",
+            "symbol": "ω_d"
+          }
+        ],
+        "plots": [
+          {
+            "title": "欠阻尼vC峰值衰减半对数图",
+            "table": "damping_decay_peaks",
+            "x": "t_n",
+            "ys": [
+              "ln_V"
+            ],
+            "fit": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "purpose": "以正弦波驱动RLC串联电路，在不同可变电阻阻值下测量VRm和VCm随频率的变化，描绘频率响应曲线和相位差-频率曲线，定出共振频率与频宽，并与计算值比较。",
+      "concept": "f0=1/(2π√(LC))，Δω=R/L，Δf=Δω/(2π)=R/(2πL)；半功率点满足VRm=VRm,max/√2。VRm=RI_m，VCm=Im/(ωC)；当ω=ω0时VRm最大，VCm和VLm的峰值频率ωC、ωL与ω0不重合。相位差φ=-tan^{-1}((ωL-1/(ωC))/R)；电流领先电源电压时φ>0，电路呈电容性；电流落后时φ<0，电路呈电感性。",
+      "interpretation": "固定信号源振幅和可变电阻，改变频率，VRm随f变化曲线在f0处达到极大值Vm/R；VCm在略低于f0的频率处出现峰值；由半功率点确定频宽Δf，其值随电阻增大而增大。φ-f曲线在f0处过零，低频端φ>0呈电容性，高频端φ<0呈电感性。改变可变电阻（约2.5kΩ、1.25kΩ、4kΩ）重复测量，可比较不同R下响应曲线的差异。",
+      "page": {
+        "id": "forced_oscillation_response",
+        "title": "RLC串联受迫振荡与频率响应",
+        "unit_system": "SI",
+        "check_dimensions": true,
+        "fields": [
+          {
+            "id": "L_val",
+            "label": "电感量L",
+            "unit": "mH",
+            "hint": "讲义标称20 mH，按实测或标称值录入"
+          },
+          {
+            "id": "C_val",
+            "label": "电容量C",
+            "unit": "μF",
+            "hint": "讲义标称0.01 μF，按实测或标称值录入"
+          },
+          {
+            "id": "Vm_source",
+            "label": "信号源电压振幅Vm",
+            "unit": "V",
+            "hint": "正弦波驱动时保持不变的信号源振幅，由示波器CH1读取"
+          },
+          {
+            "id": "R1_set",
+            "label": "第一组可变电阻阻值R1",
+            "unit": "Ω",
+            "hint": "约2.5kΩ，记录实际阻值"
+          },
+          {
+            "id": "R2_set",
+            "label": "第二组可变电阻阻值R2",
+            "unit": "Ω",
+            "hint": "约1.25kΩ，记录实际阻值"
+          },
+          {
+            "id": "R3_set",
+            "label": "第三组可变电阻阻值R3",
+            "unit": "Ω",
+            "hint": "约4kΩ，记录实际阻值"
+          },
+          {
+            "id": "flo_r1",
+            "label": "第1组低端半功率频率",
+            "unit": "Hz",
+            "hint": "在电阻幅值峰的 1/√2 处读数"
+          },
+          {
+            "id": "fhi_r1",
+            "label": "第1组高端半功率频率",
+            "unit": "Hz",
+            "hint": "与低端读数来自同一响应曲线"
+          },
+          {
+            "id": "flo_r2",
+            "label": "第2组低端半功率频率",
+            "unit": "Hz",
+            "hint": "在电阻幅值峰的 1/√2 处读数"
+          },
+          {
+            "id": "fhi_r2",
+            "label": "第2组高端半功率频率",
+            "unit": "Hz",
+            "hint": "与低端读数来自同一响应曲线"
+          },
+          {
+            "id": "flo_r3",
+            "label": "第3组低端半功率频率",
+            "unit": "Hz",
+            "hint": "在电阻幅值峰的 1/√2 处读数"
+          },
+          {
+            "id": "fhi_r3",
+            "label": "第3组高端半功率频率",
+            "unit": "Hz",
+            "hint": "与低端读数来自同一响应曲线"
+          }
+        ],
+        "tables": [
+          {
+            "id": "forced_response_R1",
+            "title": "R1组频率响应测量表（R约2.5kΩ）",
+            "rows": 3,
+            "entry_mode": "groups",
+            "columns": [
+              {
+                "id": "f_r1",
+                "label": "频率f",
+                "unit": "Hz",
+                "hint": "信号发生器频率读数"
+              },
+              {
+                "id": "VRm_r1",
+                "label": "电阻电压振幅VRm",
+                "unit": "V",
+                "hint": "示波器CH2测得的vR(t)振幅（相对平衡位置）"
+              },
+              {
+                "id": "VCm_r1",
+                "label": "电容电压振幅VCm",
+                "unit": "V",
+                "hint": "示波器CH2测得的vC(t)振幅（相对平衡位置）"
+              },
+              {
+                "id": "phi_deg_r1",
+                "label": "相位差φ",
+                "unit": "deg",
+                "hint": "CH1与CH2波形相位差；按讲义φ=-tan^{-1}((ωL-1/(ωC))/R)，电流领先电压时φ>0"
+              }
+            ],
+            "derived": [
+              {
+                "id": "omega_r1",
+                "label": "角频率ω",
+                "unit": "rad/s",
+                "expr": "2*pi*f_r1"
+              },
+              {
+                "id": "Im_calc_r1",
+                "label": "电流振幅Im",
+                "unit": "A",
+                "expr": "VRm_r1/R1_set"
+              },
+              {
+                "id": "XC_r1",
+                "label": "容抗XC",
+                "unit": "Ω",
+                "expr": "1/(omega_r1*C_val)"
+              },
+              {
+                "id": "XL_r1",
+                "label": "感抗XL",
+                "unit": "Ω",
+                "expr": "omega_r1*L_val"
+              },
+              {
+                "id": "Zmag_r1",
+                "label": "总阻抗模|Z|",
+                "unit": "Ω",
+                "expr": "sqrt(R1_set**2 + (XL_r1 - XC_r1)**2)"
+              },
+              {
+                "id": "phi_calc_r1",
+                "label": "理论相位差φ",
+                "unit": "deg",
+                "expr": "atan2(XL_r1 - XC_r1, R1_set)"
+              }
+            ]
+          },
+          {
+            "id": "forced_response_R2",
+            "title": "R2组频率响应测量表（R约1.25kΩ）",
+            "rows": 3,
+            "entry_mode": "groups",
+            "columns": [
+              {
+                "id": "f_r2",
+                "label": "频率f",
+                "unit": "Hz",
+                "hint": "信号发生器频率读数"
+              },
+              {
+                "id": "VRm_r2",
+                "label": "电阻电压振幅VRm",
+                "unit": "V",
+                "hint": "示波器CH2测得的vR(t)振幅（相对平衡位置）"
+              },
+              {
+                "id": "VCm_r2",
+                "label": "电容电压振幅VCm",
+                "unit": "V",
+                "hint": "示波器CH2测得的vC(t)振幅（相对平衡位置）"
+              },
+              {
+                "id": "phi_deg_r2",
+                "label": "相位差φ",
+                "unit": "deg",
+                "hint": "CH1与CH2波形相位差；按讲义φ=-tan^{-1}((ωL-1/(ωC))/R)，电流领先电压时φ>0"
+              }
+            ],
+            "derived": [
+              {
+                "id": "omega_r2",
+                "label": "角频率ω",
+                "unit": "rad/s",
+                "expr": "2*pi*f_r2"
+              },
+              {
+                "id": "Im_calc_r2",
+                "label": "电流振幅Im",
+                "unit": "A",
+                "expr": "VRm_r2/R2_set"
+              },
+              {
+                "id": "XC_r2",
+                "label": "容抗XC",
+                "unit": "Ω",
+                "expr": "1/(omega_r2*C_val)"
+              },
+              {
+                "id": "XL_r2",
+                "label": "感抗XL",
+                "unit": "Ω",
+                "expr": "omega_r2*L_val"
+              },
+              {
+                "id": "Zmag_r2",
+                "label": "总阻抗模|Z|",
+                "unit": "Ω",
+                "expr": "sqrt(R2_set**2 + (XL_r2 - XC_r2)**2)"
+              },
+              {
+                "id": "phi_calc_r2",
+                "label": "理论相位差φ",
+                "unit": "deg",
+                "expr": "atan2(XL_r2 - XC_r2, R2_set)"
+              }
+            ]
+          },
+          {
+            "id": "forced_response_R3",
+            "title": "R3组频率响应测量表（R约4kΩ）",
+            "rows": 3,
+            "entry_mode": "groups",
+            "columns": [
+              {
+                "id": "f_r3",
+                "label": "频率f",
+                "unit": "Hz",
+                "hint": "信号发生器频率读数"
+              },
+              {
+                "id": "VRm_r3",
+                "label": "电阻电压振幅VRm",
+                "unit": "V",
+                "hint": "示波器CH2测得的vR(t)振幅（相对平衡位置）"
+              },
+              {
+                "id": "VCm_r3",
+                "label": "电容电压振幅VCm",
+                "unit": "V",
+                "hint": "示波器CH2测得的vC(t)振幅（相对平衡位置）"
+              },
+              {
+                "id": "phi_deg_r3",
+                "label": "相位差φ",
+                "unit": "deg",
+                "hint": "CH1与CH2波形相位差；按讲义φ=-tan^{-1}((ωL-1/(ωC))/R)，电流领先电压时φ>0"
+              }
+            ],
+            "derived": [
+              {
+                "id": "omega_r3",
+                "label": "角频率ω",
+                "unit": "rad/s",
+                "expr": "2*pi*f_r3"
+              },
+              {
+                "id": "Im_calc_r3",
+                "label": "电流振幅Im",
+                "unit": "A",
+                "expr": "VRm_r3/R3_set"
+              },
+              {
+                "id": "XC_r3",
+                "label": "容抗XC",
+                "unit": "Ω",
+                "expr": "1/(omega_r3*C_val)"
+              },
+              {
+                "id": "XL_r3",
+                "label": "感抗XL",
+                "unit": "Ω",
+                "expr": "omega_r3*L_val"
+              },
+              {
+                "id": "Zmag_r3",
+                "label": "总阻抗模|Z|",
+                "unit": "Ω",
+                "expr": "sqrt(R3_set**2 + (XL_r3 - XC_r3)**2)"
+              },
+              {
+                "id": "phi_calc_r3",
+                "label": "理论相位差φ",
+                "unit": "deg",
+                "expr": "atan2(XL_r3 - XC_r3, R3_set)"
+              }
+            ]
+          }
+        ],
+        "results": [
+          {
+            "id": "f0_theory",
+            "label": "共振频率理论值f0",
+            "unit": "Hz",
+            "expr": "1/(2*pi*sqrt(L_val*C_val))",
+            "note": "讲义4.2.3"
+          },
+          {
+            "id": "peak_r1",
+            "label": "第1组实测谐振频率",
+            "unit": "Hz",
+            "expr": "x_at_max(f_r1,VRm_r1)",
+            "note": "以电阻电压的峰值定位"
+          },
+          {
+            "id": "width_r1",
+            "label": "第1组半功率带宽",
+            "unit": "Hz",
+            "expr": "fhi_r1-flo_r1",
+            "note": "半功率两端频差"
+          },
+          {
+            "id": "Q_r1",
+            "label": "第1组 Q 值",
+            "unit": "1",
+            "expr": "peak_r1/width_r1",
+            "note": "共振频率除以实测带宽"
+          },
+          {
+            "id": "peak_r2",
+            "label": "第2组实测谐振频率",
+            "unit": "Hz",
+            "expr": "x_at_max(f_r2,VRm_r2)",
+            "note": "以电阻电压的峰值定位"
+          },
+          {
+            "id": "width_r2",
+            "label": "第2组半功率带宽",
+            "unit": "Hz",
+            "expr": "fhi_r2-flo_r2",
+            "note": "半功率两端频差"
+          },
+          {
+            "id": "Q_r2",
+            "label": "第2组 Q 值",
+            "unit": "1",
+            "expr": "peak_r2/width_r2",
+            "note": "共振频率除以实测带宽"
+          },
+          {
+            "id": "peak_r3",
+            "label": "第3组实测谐振频率",
+            "unit": "Hz",
+            "expr": "x_at_max(f_r3,VRm_r3)",
+            "note": "以电阻电压的峰值定位"
+          },
+          {
+            "id": "width_r3",
+            "label": "第3组半功率带宽",
+            "unit": "Hz",
+            "expr": "fhi_r3-flo_r3",
+            "note": "半功率两端频差"
+          },
+          {
+            "id": "Q_r3",
+            "label": "第3组 Q 值",
+            "unit": "1",
+            "expr": "peak_r3/width_r3",
+            "note": "共振频率除以实测带宽"
+          }
+        ],
+        "plots": [
+          {
+            "title": "第1组 VRm 频率响应",
+            "table": "forced_response_R1",
+            "x": "f_r1",
+            "ys": [
+              "VRm_r1"
+            ],
+            "fit": "none"
+          },
+          {
+            "title": "第1组 VCm 频率响应",
+            "table": "forced_response_R1",
+            "x": "f_r1",
+            "ys": [
+              "VCm_r1"
+            ],
+            "fit": "none"
+          },
+          {
+            "title": "第1组 phi_deg 频率响应",
+            "table": "forced_response_R1",
+            "x": "f_r1",
+            "ys": [
+              "phi_deg_r1"
+            ],
+            "fit": "none"
+          },
+          {
+            "title": "第2组 VRm 频率响应",
+            "table": "forced_response_R2",
+            "x": "f_r2",
+            "ys": [
+              "VRm_r2"
+            ],
+            "fit": "none"
+          },
+          {
+            "title": "第2组 VCm 频率响应",
+            "table": "forced_response_R2",
+            "x": "f_r2",
+            "ys": [
+              "VCm_r2"
+            ],
+            "fit": "none"
+          },
+          {
+            "title": "第2组 phi_deg 频率响应",
+            "table": "forced_response_R2",
+            "x": "f_r2",
+            "ys": [
+              "phi_deg_r2"
+            ],
+            "fit": "none"
+          },
+          {
+            "title": "第3组 VRm 频率响应",
+            "table": "forced_response_R3",
+            "x": "f_r3",
+            "ys": [
+              "VRm_r3"
+            ],
+            "fit": "none"
+          },
+          {
+            "title": "第3组 VCm 频率响应",
+            "table": "forced_response_R3",
+            "x": "f_r3",
+            "ys": [
+              "VCm_r3"
+            ],
+            "fit": "none"
+          },
+          {
+            "title": "第3组 phi_deg 频率响应",
+            "table": "forced_response_R3",
+            "x": "f_r3",
+            "ys": [
+              "phi_deg_r3"
+            ],
+            "fit": "none"
+          }
+        ]
+      }
+    },
+    {
+      "purpose": "以图15电路观察L-C串联两端电压VLC随频率变化的情形，绘出L-C电压对频率的响应图，检查中心频率f0=1/(2π√(LC))。",
+      "concept": "图15带通滤波器输出取自L-C串联两端，VLC(f)在中心频率附近最大、两侧减小；中心频率f0=1/(2π√(LC))。",
+      "interpretation": "当输入正弦波振幅不变时，改变频率，VLC在f0附近达到峰值，偏离f0后VLC迅速减小，表现为带通特性。响应曲线的中心位置对应L-C串联谐振频率。",
+      "page": {
+        "id": "lc_bandpass_filter",
+        "title": "L-C带通滤波器频率响应",
+        "unit_system": "SI",
+        "check_dimensions": true,
+        "fields": [
+          {
+            "id": "L_val",
+            "label": "电感量L",
+            "unit": "mH",
+            "hint": "讲义标称20 mH，按实测或标称值录入"
+          },
+          {
+            "id": "C_val",
+            "label": "电容量C",
+            "unit": "μF",
+            "hint": "讲义标称0.01 μF，按实测或标称值录入"
+          },
+          {
+            "id": "Vin_amp",
+            "label": "输入正弦波振幅",
+            "unit": "V",
+            "hint": "信号发生器输出振幅（保持不变）"
+          }
+        ],
+        "tables": [
+          {
+            "id": "lc_bandpass_response",
+            "title": "L-C带通滤波器频率响应测量表",
+            "rows": 3,
+            "entry_mode": "groups",
+            "columns": [
+              {
+                "id": "f",
+                "label": "频率f",
+                "unit": "Hz",
+                "hint": "信号发生器频率读数"
+              },
+              {
+                "id": "VLCm",
+                "label": "L-C两端电压振幅VLCm",
+                "unit": "V",
+                "hint": "示波器测得的L-C串联两端电压振幅（相对平衡位置）"
+              },
+              {
+                "id": "f_low",
+                "label": "低频侧VLCm减小到一半的频率",
+                "unit": "Hz",
+                "hint": "定性观察用，记录VLCm≈峰值/2处的频率，可留空"
+              },
+              {
+                "id": "f_high",
+                "label": "高频侧VLCm减小到一半的频率",
+                "unit": "Hz",
+                "hint": "定性观察用，记录VLCm≈峰值/2处的频率，可留空"
+              }
+            ],
+            "derived": [
+              {
+                "id": "omega",
+                "label": "角频率ω",
+                "unit": "rad/s",
+                "expr": "2*pi*f"
+              }
+            ]
+          }
+        ],
+        "results": [
+          {
+            "id": "f0_calc_global",
+            "label": "中心频率理论值f0",
+            "unit": "Hz",
+            "expr": "1/(2*pi*sqrt(L_val*C_val))",
+            "note": "讲义4.2.6"
+          },
+          {
+            "id": "VLC_peak_global",
+            "label": "VLCm峰值",
+            "unit": "V",
+            "expr": "max(VLCm)",
+            "note": "讲义4.2.6"
+          }
+        ],
+        "plots": [
+          {
+            "title": "L-C带通VLCm-f响应曲线",
+            "table": "lc_bandpass_response",
+            "x": "f",
+            "ys": [
+              "VLCm"
+            ],
+            "fit": "none"
+          }
+        ]
+      }
+    },
+    {
+      "purpose": "以图16电路观察并联电路输出v0(t)的峰值V0m随频率变化的情形，绘出V0m的频率响应图，验证并联谐振时v0(t)=vi(t)。",
+      "concept": "图16并联电路总阻抗Z=R−j(L/C)(ωL−1/(ωC))；当ω=1/√(LC)时虚部趋于无穷，ab端近似断路，v0(t)=vi(t)，V0m在谐振处最大。",
+      "interpretation": "在并联谐振频率f0=1/(2π√(LC))处，总阻抗虚部极大，ab端近似断路，输出v0(t)接近输入vi(t)，V0m达到最大；偏离f0后V0m减小。该响应与串联谐振相反。",
+      "page": {
+        "id": "parallel_resonance_response",
+        "title": "RLC并联谐振频率响应",
+        "unit_system": "SI",
+        "check_dimensions": true,
+        "fields": [
+          {
+            "id": "L_val",
+            "label": "电感量L",
+            "unit": "mH",
+            "hint": "讲义标称20 mH，按实测或标称值录入"
+          },
+          {
+            "id": "C_val",
+            "label": "电容量C",
+            "unit": "μF",
+            "hint": "讲义标称0.01 μF，按实测或标称值录入"
+          },
+          {
+            "id": "Vin_amp",
+            "label": "输入正弦波振幅",
+            "unit": "V",
+            "hint": "信号发生器输出振幅（保持不变）"
+          },
+          {
+            "id": "R_parallel",
+            "label": "并联电路串联电阻R",
+            "unit": "Ω",
+            "hint": "记录实际串联电阻阻值"
+          }
+        ],
+        "tables": [
+          {
+            "id": "parallel_resonance_response_table",
+            "title": "RLC并联谐振V0m-f响应测量表",
+            "rows": 3,
+            "entry_mode": "groups",
+            "columns": [
+              {
+                "id": "f",
+                "label": "频率f",
+                "unit": "Hz",
+                "hint": "信号发生器频率读数"
+              },
+              {
+                "id": "V0m",
+                "label": "输出峰值V0m",
+                "unit": "V",
+                "hint": "示波器测得的v0(t)振幅（相对平衡位置）"
+              },
+              {
+                "id": "phi_deg",
+                "label": "v0与vi相位差",
+                "unit": "deg",
+                "hint": "可空；观察谐振前后相位变化，谐振时接近0"
+              }
+            ],
+            "derived": [
+              {
+                "id": "omega",
+                "label": "角频率ω",
+                "unit": "rad/s",
+                "expr": "2*pi*f"
+              }
+            ]
+          }
+        ],
+        "results": [
+          {
+            "id": "f0_calc_global",
+            "label": "并联谐振频率理论值f0",
+            "unit": "Hz",
+            "expr": "1/(2*pi*sqrt(L_val*C_val))",
+            "note": "讲义4.2.7"
+          },
+          {
+            "id": "V0m_peak_global",
+            "label": "V0m峰值",
+            "unit": "V",
+            "expr": "max(V0m)",
+            "note": "讲义4.2.7"
+          }
+        ],
+        "plots": [
+          {
+            "title": "RLC并联V0m-f响应曲线",
+            "table": "parallel_resonance_response_table",
+            "x": "f",
+            "ys": [
+              "V0m"
+            ],
+            "fit": "none"
+          }
+        ]
+      }
+    },
+    {
+      "purpose": "以正弦波推动RLC串联电路，测量电流与信号源及各元件电压的相位差，计算信号源供给功率及各元件消耗功率，验证能量守恒。",
+      "concept": "P=(1/2)VmImcosφ，Im=VRm/R；信号源供给的平均功率等于电阻消耗与电容、电感净耗能之和。各元件电压与电流的相位差决定其平均功率。",
+      "interpretation": "电阻上电压与电流同相，平均功率为正，消耗能量；电容电压滞后电流π/2，电感电压超前电流π/2，二者平均功率在一个周期内为零（净耗能为零）。信号源供给的平均功率应等于电阻消耗功率与各元件净功率之和，验证能量守恒。",
+      "page": {
+        "id": "rlc_energy_dissipation",
+        "title": "RLC电路功率与能量守恒",
+        "unit_system": "SI",
+        "check_dimensions": true,
+        "fields": [
+          {
+            "id": "current",
+            "label": "串联电流幅值",
+            "unit": "A",
+            "hint": "用电阻电压幅值除以电阻，或直接测得的正弦电流峰值"
+          },
+          {
+            "id": "src_v",
+            "label": "电源电压幅值",
+            "unit": "V",
+            "hint": "填正弦峰值；示波器峰峰值除以 2"
+          },
+          {
+            "id": "src_phi",
+            "label": "电源电压与电流相位差",
+            "unit": "deg",
+            "hint": "统一采用电流流入电压正端的被动符号约定"
+          },
+          {
+            "id": "rr_v",
+            "label": "电阻电压幅值",
+            "unit": "V",
+            "hint": "填正弦峰值；示波器峰峰值除以 2"
+          },
+          {
+            "id": "rr_phi",
+            "label": "电阻电压与电流相位差",
+            "unit": "deg",
+            "hint": "统一采用电流流入电压正端的被动符号约定"
+          },
+          {
+            "id": "ll_v",
+            "label": "电感电压幅值",
+            "unit": "V",
+            "hint": "填正弦峰值；示波器峰峰值除以 2"
+          },
+          {
+            "id": "ll_phi",
+            "label": "电感电压与电流相位差",
+            "unit": "deg",
+            "hint": "统一采用电流流入电压正端的被动符号约定"
+          },
+          {
+            "id": "cc_v",
+            "label": "电容电压幅值",
+            "unit": "V",
+            "hint": "填正弦峰值；示波器峰峰值除以 2"
+          },
+          {
+            "id": "cc_phi",
+            "label": "电容电压与电流相位差",
+            "unit": "deg",
+            "hint": "统一采用电流流入电压正端的被动符号约定"
+          }
+        ],
+        "tables": [],
+        "results": [
+          {
+            "id": "src_power",
+            "label": "电源吸收的平均功率",
+            "unit": "W",
+            "expr": "0.5*src_v*current*cos(src_phi)",
+            "note": "电源供出功率时为负"
+          },
+          {
+            "id": "rr_power",
+            "label": "电阻吸收的平均功率",
+            "unit": "W",
+            "expr": "0.5*rr_v*current*cos(rr_phi)",
+            "note": "电源供出功率时为负"
+          },
+          {
+            "id": "ll_power",
+            "label": "电感吸收的平均功率",
+            "unit": "W",
+            "expr": "0.5*ll_v*current*cos(ll_phi)",
+            "note": "电源供出功率时为负"
+          },
+          {
+            "id": "cc_power",
+            "label": "电容吸收的平均功率",
+            "unit": "W",
+            "expr": "0.5*cc_v*current*cos(cc_phi)",
+            "note": "电源供出功率时为负"
+          },
+          {
+            "id": "balance",
+            "label": "有功功率代数和",
+            "unit": "W",
+            "expr": "src_power+rr_power+ll_power+cc_power",
+            "note": "在统一被动符号约定下应接近零"
+          }
+        ],
+        "plots": []
+      }
+    }
+  ]
+}

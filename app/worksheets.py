@@ -73,10 +73,13 @@ def normalize_outline_kinds(outline):
             for item in point.get("knowledge",[]):
                 raw=str(item.get("kind","")).strip()
                 item["kind"]=labels.get(raw,raw.lower())
-                if item["kind"] == "observation" and re.match(r"^(?:记录|观察|测量|记下)", str(item.get("text", "")).strip()):
-                    item["kind"] = "procedure"
+                if item["kind"] == "observation":
+                    item["kind"] = "procedure" if re.match(r"^(?:记录|观察|测量|记下)", str(item.get("text", "")).strip()) else "fact"
                 if item["kind"] not in KINDS:
                     raise ValueError("草稿中“"+point["title"]+"”的知识类别无法识别："+raw)
+    from .measurement_plan import normalize_method_forms
+    for method in outline.get("experiments", []):
+        normalize_method_forms(method)
     return outline
 
 
@@ -133,7 +136,11 @@ class Worksheets:
 
     @staticmethod
     def missing_pages(obj):
-        return [p['id'] for p in obj['content']['pages'] if p.get('generation_error') or not (p.get('fields') or p.get('tables'))] if obj else []
+        if not obj:
+            return []
+        return [page["id"] for page in obj["content"]["pages"]
+                if page.get("generation_error") or not (page.get("fields") or page.get("tables"))
+                or any(item["status"] == "missing" for item in page.get("target_coverage", []))]
 
     def pending_build(self,exp):
         return self.store.one("SELECT fingerprint,content FROM worksheet_builds WHERE experiment_id=? AND step='in_progress' ORDER BY rowid DESC LIMIT 1",(exp,))
@@ -259,9 +266,15 @@ class Worksheets:
         if current and not self.missing_pages(current):
             return "数据处理台已准备好，可以接着录入或修改。",{'worksheet':current['id'],'open':True,'complete':True}
         pack=self.app.registry.owner("ExperimentWorksheet")
-        context_id=digest(canonical([project["source_ids"],project["goal"],project.get("notes",""),project["background"],opts,pack["digest"],self.agent.settings.read()["model"]]))
+        source_context=[project["source_ids"],project["goal"],project.get("notes",""),project["background"]]
+        context_id=digest(canonical([*source_context,pack["digest"],self.agent.settings.read().get("course_rules","")]))
+        legacy_id=digest(canonical([*source_context,opts,pack["digest"],self.agent.settings.read()["model"]]))
         fingerprint=digest(canonical([context_id,prompt]))
         prior=self.store.one("SELECT content FROM worksheet_builds WHERE experiment_id=? AND fingerprint=? AND step='in_progress'",(exp,context_id))
+        if prior is None and mode != "new":
+            prior=self.store.one("SELECT content FROM worksheet_builds WHERE experiment_id=? AND fingerprint=? AND step='in_progress'",(exp,legacy_id))
+            if prior:
+                self.store.execute("DELETE FROM worksheet_builds WHERE experiment_id=? AND fingerprint=? AND step='in_progress'",(exp,legacy_id))
         earlier_request=None
         if prior:
             prior_fingerprint=json.loads(prior["content"])
@@ -370,6 +383,11 @@ class Worksheets:
                 self.agent.runtime.event(jid,"worksheet_invalid_checkpoint",{
                     "step":"outline","value":raw,"error":str(err)})
                 raw=None
+        if raw is None and not saved("outline:submission"):
+            from .worksheet_outline import build_outline
+            raw=prepare_outline(build_outline(self,jid,params,outline_prompt,ctx,catalog,opts,saved,keep,check,prompt))
+            accept_outline(raw)
+            keep("outline",raw)
         if raw is None:
             tool={"type":"function","function":{"name":"submit_workbench_outline","description":"按课程方法提交工作草稿及原页标签。","parameters":params}}
             from .worksheet_submission import submit_record
@@ -411,10 +429,10 @@ class Worksheets:
         obj=self.app.gateway.apply("ExperimentWorksheet",value,experiment_id=exp,
             **({'object_id':current['id'],'base_revision':current['revision']} if current else {}))
         keep('object',obj['id'])
-        if not missing:
-            self.store.execute("DELETE FROM worksheet_builds WHERE experiment_id=? AND fingerprint=? AND step='in_progress' AND content=?",(exp,context_id,canonical(fingerprint)))
         unresolved=[v["label"] for p in value["pages"] for v in p.get("unresolved",[])]
         required_gaps = [entry["label"] for p in value["pages"] for entry in p.get("target_coverage", []) if entry["status"] == "missing"]
+        if not (missing or required_gaps):
+            self.store.execute("DELETE FROM worksheet_builds WHERE experiment_id=? AND fingerprint=? AND step='in_progress' AND content=?",(exp,context_id,canonical(fingerprint)))
         extra=" 以下项目的公式仍需核对，已在对应页标出："+ "、".join(unresolved)+"。" if unresolved else ""
         available=[p['title'] for p in pages if p['id'] not in missing]
         from .measurement_plan import opening_page

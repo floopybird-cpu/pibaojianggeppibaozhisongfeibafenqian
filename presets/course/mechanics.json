@@ -1,0 +1,762 @@
+{
+  "id": "mechanics",
+  "title": "弦上驻波与弹性模量",
+  "goal": "按照课程讲义记录弦上驻波与弹性模量的实验现象、处理测量数据并核对结果。",
+  "methods": [
+    {
+      "purpose": "研究谐振频率f与模式N关系，验证驻波半波长边界条件，线性拟合计算弦上波速v",
+      "concept": "固定弦长L和张力T，驻波条件为 L = n·λ/2，即 λ = 2L/n。波速 v = f·λ = f·2L/n，由 v = sqrt(T/μ) 可计算线密度μ。且 f = (n/(2L))·sqrt(T/μ)，故 f 与 n 呈线性关系，斜率 k = (1/(2L))·sqrt(T/μ) = v/(2L)，因此波速 v = slope(f,N)·2L。适用条件：弦线均匀、小振幅、两端固定。",
+      "interpretation": "若 f~N 为过原点直线，表明弦上形成稳定驻波，相邻模式频率差等于基频，验证了半波长边界条件。直线斜率反映波速，可结合张力求线密度。",
+      "page": {
+        "id": "f_vs_n",
+        "title": "共振频率与模式数关系测量",
+        "unit_system": "SI",
+        "check_dimensions": true,
+        "fields": [
+          {
+            "id": "L",
+            "label": "弦长",
+            "unit": "m",
+            "hint": "固定弦长，从米尺读取，L=30~55cm"
+          },
+          {
+            "id": "T",
+            "label": "弦线张力",
+            "unit": "N",
+            "hint": "由张力装置或砝码读取，保持约30N不变"
+          },
+          {
+            "id": "mus",
+            "label": "弦线线密度标称值",
+            "unit": "kg/m",
+            "hint": "绿色4#中粗弦的标称线密度，由讲义/仪器给出"
+          },
+          {
+            "id": "Vobs",
+            "label": "定性观察到的振动波形",
+            "unit": "文字",
+            "hint": "描述是否形成驻波、波腹数、振幅大小及是否满足半波长边界条件",
+            "type": "text"
+          }
+        ],
+        "tables": [
+          {
+            "id": "f_n_table",
+            "title": "f~N关系测量数据",
+            "rows": 3,
+            "entry_mode": "groups",
+            "columns": [
+              {
+                "id": "N",
+                "label": "模式数（波腹数）",
+                "unit": "1",
+                "hint": "取N=1、2、3、4、5、6"
+              },
+              {
+                "id": "f",
+                "label": "共振频率",
+                "unit": "Hz",
+                "hint": "信号发生器频率读数，取形成稳定驻波时的频率"
+              },
+              {
+                "id": "lam",
+                "label": "驻波波长",
+                "unit": "m",
+                "hint": "由驻波条件 λ=2L/N 计算，用于验证边界条件"
+              }
+            ],
+            "derived": [
+              {
+                "id": "invN",
+                "label": "模式数倒数",
+                "unit": "1",
+                "expr": "1/N"
+              },
+              {
+                "id": "f_over_N",
+                "label": "频率与模式数比值",
+                "unit": "Hz",
+                "expr": "f/N"
+              }
+            ]
+          }
+        ],
+        "results": [
+          {
+            "id": "slope_fN",
+            "label": "f~N 直线斜率",
+            "unit": "Hz",
+            "expr": "slope(N,f)",
+            "note": "适用于 f~N 线性拟合",
+            "symbol": "b"
+          },
+          {
+            "id": "intercept_fN",
+            "label": "f~N 直线截距",
+            "unit": "Hz",
+            "expr": "intercept(N,f)",
+            "note": "适用于 f~N 线性拟合",
+            "symbol": "a"
+          },
+          {
+            "id": "r2_fN",
+            "label": "f~N 拟合决定系数",
+            "unit": "1",
+            "expr": "r2(N,f)",
+            "note": "适用于 f~N 线性拟合",
+            "symbol": "R"
+          },
+          {
+            "id": "v_slope",
+            "label": "由斜率计算波速",
+            "unit": "m/s",
+            "expr": "slope(N,f)*2*L",
+            "note": "v = 斜率×(2L)"
+          },
+          {
+            "id": "v_lam",
+            "label": "由平均波长计算波速",
+            "unit": "m/s",
+            "expr": "mean(f*lam)",
+            "note": "v = 平均(f·λ)"
+          },
+          {
+            "id": "mu_from_v",
+            "label": "由波速计算线密度",
+            "unit": "kg/m",
+            "expr": "T/(slope(N,f)*2*L)**2",
+            "note": "μ = T/v²"
+          },
+          {
+            "id": "mu_mean",
+            "label": "线密度平均值（用各点f,λ）",
+            "unit": "kg/m",
+            "expr": "mean(T/(f*lam)**2)",
+            "note": "μ = 平均(T/(f·λ)²)"
+          }
+        ],
+        "plots": [
+          {
+            "title": "f~N 线性拟合图",
+            "table": "f_n_table",
+            "x": "N",
+            "ys": [
+              "f"
+            ],
+            "fit": "linear"
+          },
+          {
+            "title": "λ~1/N 关系图",
+            "table": "f_n_table",
+            "x": "invN",
+            "ys": [
+              "lam"
+            ],
+            "fit": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "purpose": "研究N=1基频时 f~L 关系，画出 f~(1/L) 曲线，线性拟合计算波速v和线密度ρ",
+      "concept": "固定模式N=1和张力T，由驻波条件 λ = 2L，波速 v = f·2L。故 f = v/(2L) = (v/2)·(1/L)，f 与 1/L 呈线性关系，斜率 k = v/2，因此波速 v = 2·slope(f,1/L)。线密度 μ = T/v²。适用条件：基频振动、两端固定、张力恒定。",
+      "interpretation": "f~(1/L) 为过原点直线，斜率等于波速的一半，说明基频与弦长成反比，符合驻波理论。由斜率求波速后，结合张力可得线密度。",
+      "page": {
+        "id": "f_vs_1overL",
+        "title": "基频频率与弦长倒数关系测量",
+        "unit_system": "SI",
+        "check_dimensions": true,
+        "fields": [
+          {
+            "id": "T",
+            "label": "弦线张力",
+            "unit": "N",
+            "hint": "由张力装置或砝码读取，保持约30N不变"
+          },
+          {
+            "id": "mus",
+            "label": "弦线线密度标称值",
+            "unit": "kg/m",
+            "hint": "绿色4#中粗弦的标称线密度，由讲义/仪器给出"
+          },
+          {
+            "id": "Vobs",
+            "label": "定性观察到的基频驻波形态",
+            "unit": "文字",
+            "hint": "描述是否为单波腹驻波、波形稳定性和振幅",
+            "type": "text"
+          }
+        ],
+        "tables": [
+          {
+            "id": "f_L_table",
+            "title": "N=1时 f~L 测量数据",
+            "rows": 3,
+            "entry_mode": "groups",
+            "columns": [
+              {
+                "id": "L",
+                "label": "弦长",
+                "unit": "m",
+                "hint": "从米尺读取，L=30~55cm，间隔约5cm"
+              },
+              {
+                "id": "f",
+                "label": "基频共振频率",
+                "unit": "Hz",
+                "hint": "信号发生器频率读数，取形成稳定单波腹驻波时的频率"
+              },
+              {
+                "id": "lam",
+                "label": "驻波波长",
+                "unit": "m",
+                "hint": "由驻波条件 λ=2L 计算"
+              }
+            ],
+            "derived": [
+              {
+                "id": "invL",
+                "label": "弦长倒数",
+                "unit": "1/m",
+                "expr": "1/L"
+              },
+              {
+                "id": "v_row",
+                "label": "逐点波速",
+                "unit": "m/s",
+                "expr": "f*lam"
+              }
+            ]
+          }
+        ],
+        "results": [
+          {
+            "id": "slope_finvL",
+            "label": "f~(1/L) 直线斜率",
+            "unit": "m/s",
+            "expr": "slope(invL,f)",
+            "note": "适用于 f~(1/L) 线性拟合",
+            "symbol": "b"
+          },
+          {
+            "id": "intercept_finvL",
+            "label": "f~(1/L) 直线截距",
+            "unit": "Hz",
+            "expr": "intercept(invL,f)",
+            "note": "适用于 f~(1/L) 线性拟合",
+            "symbol": "a"
+          },
+          {
+            "id": "r2_finvL",
+            "label": "f~(1/L) 拟合决定系数",
+            "unit": "1",
+            "expr": "r2(invL,f)",
+            "note": "适用于 f~(1/L) 线性拟合",
+            "symbol": "R"
+          },
+          {
+            "id": "v_from_slope",
+            "label": "由斜率计算波速",
+            "unit": "m/s",
+            "expr": "2*slope(invL,f)",
+            "note": "v = 2×斜率"
+          },
+          {
+            "id": "mu_from_slope",
+            "label": "由波速计算线密度",
+            "unit": "kg/m",
+            "expr": "T/(2*slope(invL,f))**2",
+            "note": "μ = T/v²"
+          },
+          {
+            "id": "v_row_mean",
+            "label": "逐点波速平均值",
+            "unit": "m/s",
+            "expr": "mean(v_row)",
+            "note": "v = 平均(f·λ)"
+          },
+          {
+            "id": "mu_row_mean",
+            "label": "逐点线密度平均值",
+            "unit": "kg/m",
+            "expr": "mean(T/v_row**2)",
+            "note": "μ = 平均(T/v²)"
+          },
+          {
+            "id": "delta_mu",
+            "label": "线密度相对偏差",
+            "unit": "1",
+            "expr": "abs(mu_from_slope-mus)/mus",
+            "note": "与标称值比较"
+          }
+        ],
+        "plots": [
+          {
+            "title": "f~(1/L) 线性拟合图",
+            "table": "f_L_table",
+            "x": "invL",
+            "ys": [
+              "f"
+            ],
+            "fit": "linear"
+          },
+          {
+            "title": "f~L 关系图",
+            "table": "f_L_table",
+            "x": "L",
+            "ys": [
+              "f"
+            ],
+            "fit": "none"
+          }
+        ]
+      }
+    },
+    {
+      "purpose": "选做：研究N=1基频时 f~T 关系，画出 f~sqrt(T) 曲线，线性拟合计算线密度ρ",
+      "concept": "固定弦长L和模式N=1，由 f = (1/(2L))·sqrt(T/μ)，可得 f 与 sqrt(T) 呈线性关系，斜率 k = 1/(2L·sqrt(μ))，因此线密度 μ = 1/(2L·k)^2。适用条件：基频振动、弦长恒定、张力可调且弦线均匀。",
+      "interpretation": "f~sqrt(T) 为过原点直线，斜率反映线密度大小。直线说明波速与张力平方根成正比，验证了 v = sqrt(T/μ) 关系。",
+      "page": {
+        "id": "f_vs_sqrtT",
+        "title": "基频频率与张力平方根关系测量",
+        "unit_system": "SI",
+        "check_dimensions": true,
+        "fields": [
+          {
+            "id": "L",
+            "label": "弦长",
+            "unit": "m",
+            "hint": "固定弦长，从米尺读取，L=30~55cm"
+          },
+          {
+            "id": "mus",
+            "label": "弦线线密度标称值",
+            "unit": "kg/m",
+            "hint": "绿色4#中粗弦的标称线密度，由讲义/仪器给出"
+          },
+          {
+            "id": "Vobs",
+            "label": "定性观察到的基频驻波随张力变化",
+            "unit": "文字",
+            "hint": "描述改变张力时振幅、波形和频率的变化趋势",
+            "type": "text"
+          }
+        ],
+        "tables": [
+          {
+            "id": "f_T_table",
+            "title": "N=1时 f~T 测量数据",
+            "rows": 3,
+            "entry_mode": "groups",
+            "columns": [
+              {
+                "id": "T",
+                "label": "弦线张力",
+                "unit": "N",
+                "hint": "由张力装置或砝码读取，T=30~50N，间隔3~5N"
+              },
+              {
+                "id": "f",
+                "label": "基频共振频率",
+                "unit": "Hz",
+                "hint": "信号发生器频率读数，取形成稳定单波腹驻波时的频率"
+              }
+            ],
+            "derived": [
+              {
+                "id": "sqrtT",
+                "label": "张力平方根",
+                "unit": "(N**0.5)",
+                "expr": "sqrt(T)"
+              }
+            ]
+          }
+        ],
+        "results": [
+          {
+            "id": "slope_fsqrtT",
+            "label": "f~sqrt(T) 直线斜率",
+            "unit": "Hz/(N**0.5)",
+            "expr": "slope(sqrtT,f)",
+            "note": "适用于 f~sqrt(T) 线性拟合",
+            "symbol": "b"
+          },
+          {
+            "id": "intercept_fsqrtT",
+            "label": "f~sqrt(T) 直线截距",
+            "unit": "Hz",
+            "expr": "intercept(sqrtT,f)",
+            "note": "适用于 f~sqrt(T) 线性拟合",
+            "symbol": "a"
+          },
+          {
+            "id": "r2_fsqrtT",
+            "label": "f~sqrt(T) 拟合决定系数",
+            "unit": "1",
+            "expr": "r2(sqrtT,f)",
+            "note": "适用于 f~sqrt(T) 线性拟合",
+            "symbol": "R"
+          },
+          {
+            "id": "mu_from_slope",
+            "label": "由斜率计算线密度",
+            "unit": "kg/m",
+            "expr": "1/(2*L*slope(sqrtT,f))**2",
+            "note": "μ = 1/(2L·k)²"
+          },
+          {
+            "id": "mu_row",
+            "label": "由各行数据计算线密度平均值",
+            "unit": "kg/m",
+            "expr": "mean(T/(2*L*f)**2)",
+            "note": "μ = 平均(T/(2Lf)²)"
+          },
+          {
+            "id": "delta_muT",
+            "label": "线密度相对偏差",
+            "unit": "1",
+            "expr": "abs(mu_from_slope-mus)/mus",
+            "note": "与标称值比较"
+          }
+        ],
+        "plots": [
+          {
+            "title": "f~sqrt(T) 线性拟合图",
+            "table": "f_T_table",
+            "x": "sqrtT",
+            "ys": [
+              "f"
+            ],
+            "fit": "linear"
+          },
+          {
+            "title": "f~T 关系图",
+            "table": "f_T_table",
+            "x": "T",
+            "ys": [
+              "f"
+            ],
+            "fit": "none"
+          }
+        ]
+      }
+    },
+    {
+      "purpose": "搭建拉伸法测量装置，用读数显微镜测量头发丝在不同砝码下的伸长位置，结合螺旋测微计测直径和卷尺测长度，通过直线拟合求杨氏模量。",
+      "concept": "胡克定律 F/S = E·δL/L，弹性模量 E = 4FL/(πD²δL)；通过增加砝码获得 F~y 的线性关系，斜率 b 满足 E = 4Lb/(πD²)。",
+      "interpretation": "F~y 直线斜率反映头发丝单位伸长所需的载荷，斜率越大表示材料越硬；实验需消除空程影响，逐次加码读取标记线位置。",
+      "page": {
+        "id": "tensile_hair",
+        "title": "拉伸法测量头发丝弹性模量",
+        "unit_system": "SI",
+        "check_dimensions": true,
+        "fields": [
+          {
+            "id": "hair_length",
+            "label": "头发丝长度",
+            "unit": "mm",
+            "hint": "卷尺测量头发丝长度，记录单次读数"
+          },
+          {
+            "id": "scale_error",
+            "label": "长度测量不确定度",
+            "unit": "mm",
+            "hint": "实验室给定长度测量不确定度近似值，记录给定值"
+          },
+          {
+            "id": "micrometer_zero",
+            "label": "螺旋测微计零点读数",
+            "unit": "mm",
+            "hint": "测量前读取并记录，顺刻度为正，反之为负"
+          }
+        ],
+        "tables": [
+          {
+            "id": "hair_diameter",
+            "title": "头发丝直径测量",
+            "rows": 3,
+            "entry_mode": "groups",
+            "columns": [
+              {
+                "id": "diam",
+                "label": "头发丝直径读数",
+                "unit": "mm",
+                "hint": "在头发丝不同位置用数显螺旋测微计测量6次，注意使用棘轮"
+              }
+            ],
+            "derived": []
+          },
+          {
+            "id": "hair_elongation",
+            "title": "头发丝伸长位置测量",
+            "rows": 3,
+            "entry_mode": "groups",
+            "columns": [
+              {
+                "id": "mass",
+                "label": "砝码质量",
+                "unit": "g",
+                "hint": "电子天平测量单个砝码质量，然后逐个增加并记录"
+              },
+              {
+                "id": "pos_up",
+                "label": "增砝码时标记位置",
+                "unit": "mm",
+                "hint": "读数显微镜读取从1到6个砝码时的标记线位置y₁"
+              },
+              {
+                "id": "pos_down",
+                "label": "减砝码时标记位置",
+                "unit": "mm",
+                "hint": "回测时从6个砝码递减至1个，记录标记线位置，如未回测可留空"
+              }
+            ],
+            "derived": [
+              {
+                "id": "force_up",
+                "label": "载荷",
+                "unit": "N",
+                "expr": "mass*quantity(9.80665,'m/s**2')"
+              },
+              {
+                "id": "pos_avg",
+                "label": "加载与卸载平均位置",
+                "unit": "mm",
+                "expr": "coalesce((pos_up+pos_down)/2,pos_up,pos_down)"
+              }
+            ]
+          }
+        ],
+        "results": [
+          {
+            "id": "diam_mean",
+            "label": "平均直径",
+            "unit": "mm",
+            "expr": "mean(diam)-micrometer_zero",
+            "note": "扣除螺旋测微计零点偏差"
+          },
+          {
+            "id": "compliance",
+            "label": "位移对拉力的斜率",
+            "unit": "m/N",
+            "expr": "abs(slope(force_up,pos_avg))",
+            "note": "在直线弹性区拟合"
+          },
+          {
+            "id": "youngs_modulus_hair",
+            "label": "头发丝杨氏模量",
+            "unit": "GPa",
+            "expr": "4*hair_length/(pi*diam_mean**2*compliance)",
+            "note": "圆截面，加载卸载同用可逆线弹性段",
+            "uncertainty": "youngs_modulus_hair*sqrt((scale_error/hair_length)**2+(2*sem(diam)/diam_mean)**2+(slope_se(force_up,pos_avg)/compliance)**2)"
+          }
+        ],
+        "plots": [
+          {
+            "title": "头发丝F~y曲线",
+            "table": "hair_elongation",
+            "x": "force_up",
+            "ys": [
+              "pos_avg"
+            ],
+            "fit": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "purpose": "将矩形截面挂面/意面支承于刀口上，跨中加挂钩和垫片砝码，用读数显微镜测量挠度，拟合F~y曲线求弹性模量。",
+      "concept": "欧拉梁理论，矩形截面简支梁跨中挠度 Δz = mgL³/(4Ewh³)；通过直线拟合斜率 b，得到 E = mgL³/(4wh³Δz)。",
+      "interpretation": "F~Δz 直线斜率反映截面抗弯刚度，斜率越大表示材料越难发生弯曲变形；测量时保持支座间距稳定，避免扭转失稳。",
+      "page": {
+        "id": "three_point_bending_rect",
+        "title": "三点弯曲法测量矩形截面面条弹性模量",
+        "unit_system": "SI",
+        "check_dimensions": true,
+        "fields": [
+          {
+            "id": "span_length",
+            "label": "加载跨度L",
+            "unit": "mm",
+            "hint": "用卷尺/直尺测量两个刀口支座之间的距离"
+          },
+          {
+            "id": "beam_width",
+            "label": "面条截面宽度w",
+            "unit": "mm",
+            "hint": "螺旋测微器测量矩形截面的宽度，取多次测量的平均值"
+          },
+          {
+            "id": "beam_height",
+            "label": "面条截面高度h",
+            "unit": "mm",
+            "hint": "螺旋测微器测量矩形截面的高度，取多次测量的平均值"
+          },
+          {
+            "id": "rect_micrometer_zero",
+            "label": "螺旋测微计零点读数",
+            "unit": "mm",
+            "hint": "使用前记录零点误差，需进行零点修正"
+          }
+        ],
+        "tables": [
+          {
+            "id": "rect_bending_force_deflection",
+            "title": "矩形截面面条三点弯曲测量",
+            "rows": 3,
+            "entry_mode": "groups",
+            "columns": [
+              {
+                "id": "load_mass",
+                "label": "砝码质量",
+                "unit": "g",
+                "hint": "电子秤称量单个砝码/垫片质量"
+              },
+              {
+                "id": "deflection_pos_up",
+                "label": "增砝码时跨中挠度位置",
+                "unit": "mm",
+                "hint": "读数显微镜读取从1到6个砝码加载时的位置y"
+              },
+              {
+                "id": "deflection_pos_down",
+                "label": "减砝码时跨中挠度位置",
+                "unit": "mm",
+                "hint": "回测从6减到无砝码时的读数，用于消除空程"
+              }
+            ],
+            "derived": [
+              {
+                "id": "load_force",
+                "label": "载荷",
+                "unit": "N",
+                "expr": "load_mass*quantity(9.80665,'m/s**2')"
+              },
+              {
+                "id": "pos_avg",
+                "label": "加载卸载平均位置",
+                "unit": "mm",
+                "expr": "coalesce((deflection_pos_up+deflection_pos_down)/2,deflection_pos_up,deflection_pos_down)"
+              }
+            ]
+          }
+        ],
+        "results": [
+          {
+            "id": "compliance",
+            "label": "挠度对载荷斜率",
+            "unit": "m/N",
+            "expr": "abs(slope(load_force,pos_avg))",
+            "note": "取弹性区间的线性拟合斜率绝对值"
+          },
+          {
+            "id": "elastic_modulus",
+            "label": "三点弯曲弹性模量",
+            "unit": "GPa",
+            "expr": "span_length**3/(4*beam_width*beam_height**3*compliance)",
+            "note": "简支梁、中央集中载荷、小挠度"
+          }
+        ],
+        "plots": [
+          {
+            "title": "矩形截面面条F~y曲线",
+            "table": "rect_bending_force_deflection",
+            "x": "load_force",
+            "ys": [
+              "pos_avg"
+            ],
+            "fit": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "purpose": "将圆形截面意面支承于刀口上，跨中加挂钩和垫片砝码，用读数显微镜测量挠度，拟合F~y曲线求弹性模量。",
+      "concept": "欧拉梁理论，圆形截面简支梁跨中挠度 Δz = mgL³/(3πEd⁴)；通过直线拟合斜率 b，得到 E = 4mgL³/(3πd⁴Δz)。",
+      "interpretation": "F~Δz 直线斜率反映圆形截面的抗弯刚度；对圆形截面，其惯性矩与直径四次方成正比，因此直径测量的微小偏差会显著影响最终结果。",
+      "page": {
+        "id": "three_point_bending_circ",
+        "title": "三点弯曲法测量圆形截面面条弹性模量",
+        "unit_system": "SI",
+        "check_dimensions": true,
+        "fields": [
+          {
+            "id": "circ_span_length",
+            "label": "加载跨度L",
+            "unit": "mm",
+            "hint": "用卷尺/直尺测量两个刀口支座之间的距离"
+          },
+          {
+            "id": "fiber_diameter",
+            "label": "面条截面直径d",
+            "unit": "mm",
+            "hint": "螺旋测微器测量圆形截面直径，取多次测量的平均值"
+          },
+          {
+            "id": "circ_micrometer_zero",
+            "label": "螺旋测微计零点读数",
+            "unit": "mm",
+            "hint": "使用前记录零点误差，需进行零点修正"
+          }
+        ],
+        "tables": [
+          {
+            "id": "circ_bending_force_deflection",
+            "title": "圆形截面面条三点弯曲测量",
+            "rows": 3,
+            "entry_mode": "groups",
+            "columns": [
+              {
+                "id": "circ_load_mass",
+                "label": "砝码质量",
+                "unit": "g",
+                "hint": "电子秤称量单个砝码/垫片质量"
+              },
+              {
+                "id": "circ_deflection_pos",
+                "label": "跨中挠度位置",
+                "unit": "mm",
+                "hint": "读数显微镜读取从1到6个砝码加载时的位置y"
+              }
+            ],
+            "derived": [
+              {
+                "id": "circ_load_force",
+                "label": "载荷",
+                "unit": "N",
+                "expr": "circ_load_mass*quantity(9.80665,'m/s**2')"
+              }
+            ]
+          }
+        ],
+        "results": [
+          {
+            "id": "compliance",
+            "label": "挠度对载荷斜率",
+            "unit": "m/N",
+            "expr": "abs(slope(circ_load_force,circ_deflection_pos))",
+            "note": "取弹性区间的线性拟合斜率绝对值"
+          },
+          {
+            "id": "elastic_modulus",
+            "label": "三点弯曲弹性模量",
+            "unit": "GPa",
+            "expr": "4*circ_span_length**3/(3*pi*fiber_diameter**4*compliance)",
+            "note": "简支梁、中央集中载荷、小挠度"
+          }
+        ],
+        "plots": [
+          {
+            "title": "圆形截面面条F~y曲线",
+            "table": "circ_bending_force_deflection",
+            "x": "circ_load_force",
+            "ys": [
+              "circ_deflection_pos"
+            ],
+            "fit": "linear"
+          }
+        ]
+      }
+    }
+  ]
+}

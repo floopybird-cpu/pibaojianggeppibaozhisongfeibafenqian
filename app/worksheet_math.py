@@ -109,6 +109,20 @@ def quantity(value,unit):
 
 
 FUNCTIONS.update(quantity=quantity,sample_period=sample_period)
+def cumulative_integral(x, y):
+    """Trapezoidal integral along the recorded coordinate, anchored at its first sample."""
+    x, y = np.broadcast_arrays(np.asarray(x, dtype=float), np.asarray(y, dtype=float))
+    if x.ndim != 1 or not x.size:
+        raise ValueError("累积积分需要至少一组坐标和读数")
+    valid=np.isfinite(x) & np.isfinite(y)
+    if np.any(np.diff(x[valid]) <= 0):
+        raise ValueError("累积积分的坐标须逐点递增")
+    increments = np.diff(x) * (y[1:] + y[:-1]) / 2
+    return np.concatenate(([0. if valid[0] else np.nan], np.cumsum(increments)))
+
+
+FUNCTIONS.update(cumulative_integral=cumulative_integral, asin=np.arcsin)
+
 def coordinate_of_peak(x,y):
     x,y=paired(x,y)
     return float(x[int(np.argmax(y))])
@@ -220,7 +234,7 @@ def parse(expr, available):
                     raise ValueError("带单位常数需给出数值和单位")
                 transform(n.args[1].value)
                 return
-            limits = (2, 3) if f in ("slope","intercept","r2","slope_se","intercept_se") else (2, 2) if f in ("integral","hypot") else (1, 1)
+            limits = (2, 3) if f in ("slope","intercept","r2","slope_se","intercept_se") else (2, 2) if f in ("integral","cumulative_integral","hypot") else (1, 1)
             if f=="diffslope":limits=(3,3)
             if f=="lag":limits=(1,2)
             if f in ("x_at_max","atan2"):limits=(2,2)
@@ -292,6 +306,16 @@ def normalize_factors(node):
         if right is None:return left
         return ast.BinOp(left=left,op=ast.Mult(),right=right)
     def build(factor,body):
+        # Older worksheets may already contain the exact rational expansion of
+        # an ordinary decimal. Recover the decimal (or pi) without guessing a fit.
+        if factor.denominator >= 1000 and abs(factor.numerator) >= 1000:
+            ratio = factor / Fraction(str(math.pi))
+            if abs(ratio.numerator) <= 16 and ratio.denominator <= 16:
+                return build(ratio,product(ast.Name(id="pi",ctx=ast.Load()),body))
+            if abs(factor) <= 1e308:
+                decimal = float(factor)
+                if Fraction(str(decimal)) == factor:
+                    return product(ast.Constant(value=decimal),body)
         if body is None:return ast.Constant(value=float(factor))
         if factor==1:return body
         if factor.denominator==1:
@@ -301,7 +325,12 @@ def normalize_factors(node):
     conversion_factors=(1e-9,1e-6,.001,.01,100,1000,1e6,1e9)
     def split(n):
         if isinstance(n,ast.Constant) and type(n.value) in (int,float):
+            if isinstance(n.value, float) and n.value == math.pi:
+                return Fraction(1), ast.Name(id="pi", ctx=ast.Load()), Fraction(1)
             factor=Fraction(str(n.value))
+            if isinstance(n.value, float) and not n.value.is_integer() and n.value not in conversion_factors:
+                # Keep the precision of a measured decimal without manufacturing large integer constants.
+                return Fraction(1), n, Fraction(1)
             return factor,None,factor if n.value in conversion_factors else Fraction(1)
         if isinstance(n,ast.BinOp) and isinstance(n.op,(ast.Mult,ast.Div)):
             a,x,sa=split(n.left);b,y,sb=split(n.right)

@@ -31,7 +31,7 @@ def literal(value):
     return mantissa.rstrip("0").rstrip(".")+r"\times 10^{"+str(int(exponent))+"}"
 
 
-def formula(expr, symbols=None, *, display_names=None):
+def formula(expr, symbols=None, *, display_names=None, constants=None):
     def tex(n):
         if isinstance(n,ast.Subscript):return tex(n.value)+r"_{\left["+tex(n.slice)+r"\right]}"
         if isinstance(n,ast.BinOp) and isinstance(n.op,(ast.BitAnd,ast.BitOr)):
@@ -69,10 +69,36 @@ def formula(expr, symbols=None, *, display_names=None):
                     return r"\frac{" + sample("N") + "-" + sample("1") + "}{N-1}"
                 return sample("1" if n.func.id == "first" else "N")
             if n.func.id=="quantity":
+                from .worksheet_notation import literal_key
+                bound = (constants or {}).get(literal_key(n))
+                if bound:
+                    return bound["symbol"]
                 from .worksheet_units import unit_expression
                 u=unit_expression(n.args[1].value)
                 u=re.sub(r"\*\*(-?\d+)",r"^{\1}",u).replace("*",r"\,")
                 return tex(n.args[0])+r"\,\mathrm{"+u+"}"
+            name = n.func.id
+            terms = [tex(a) for a in n.args]
+            if name in ("sin","cos","tan","asin","acos","atan","log","exp","min","max"):
+                op = {"asin":"arcsin","acos":"arccos","atan":"arctan","log":"ln"}.get(name,name)
+                return "\\" + op + r"\left(" + args + r"\right)"
+            if name in ("slope","intercept","slope_se","r2","x_at_max") and len(terms)==2:
+                x,y=terms
+                if name=="x_at_max":return "{"+x+r"}_{\arg\max_i {"+y+"}_i}"
+                b=r"\frac{\operatorname{cov}("+x+","+y+r")}{\operatorname{var}("+x+")}"
+                if name=="slope":return b
+                if name=="intercept":return r"\overline{"+y+"}-"+b+r"\,\overline{"+x+"}"
+                if name=="r2":return r"R^2\left("+x+","+y+r"\right)"
+                return r"u\!\left("+b+r"\right)"
+            if name in ("std","sem"):
+                spread=r"s\!\left("+args+r"\right)"
+                return spread if name=="std" else r"\frac{"+spread+r"}{\sqrt{N}}"
+            if name=="coalesce" and terms:
+                return r"\begin{cases}"+r"\\".join(term+r" & "+term+r"\in\mathbb{R}" for term in terms)+r"\end{cases}"
+            if name=="cumulative_integral" and len(terms)==2:
+                x,y=terms
+                return (r"\sum_{j=1}^{i-1}\frac{{"+y+"}_{j+1}+{"+y+r"}_j}{2}"
+                        +r"\left({"+x+"}_{j+1}-{"+x+r"}_j\right)")
             if n.func.id=="sum":
                 indexed=re.search(r"_\{([ijkn])\}$",args)
                 return (r"\sum_{"+indexed[1]+"} " if indexed else r"\sum ")+args
@@ -94,7 +120,11 @@ def formula(expr, symbols=None, *, display_names=None):
         return (group(n.left,a) if need(n.left) else a)+op+(group(n.right,b) if need(n.right,True) else b)
     def group(node,value):
         return r"\left("+value+r"\right)" if isinstance(node,(ast.BinOp,ast.UnaryOp)) else value
-    return tex(expression_tree(expr))
+    tree=expression_tree(expr)
+    if any(isinstance(n,ast.Constant) and type(n.value) is int and abs(n.value)>=1000 for n in ast.walk(tree)):
+        from .worksheet_math import normalize_factors
+        tree=normalize_factors(tree)
+    return tex(tree)
 
 
 def label(item):
@@ -210,8 +240,12 @@ def export(app,obj,path):
             from .math_display import linear_text, png, raster
             from openpyxl.drawing.image import Image as SheetImage
             from io import BytesIO
+            from .worksheet_notation import fixed_quantities, constant_rows
             symbols = equation_symbols(page)
+            constants = fixed_quantities(page,symbols)
             append(ws,["量","输入或结果","单位","计算式","计算条件","公式排版"],True)
+            for fixed in constant_rows(page,state,symbols,constants):
+                append(ws,[fixed["label"],fixed["value"],fixed["unit"],linear_text(fixed["symbol"]),"本页计算采用的参数"])
             formula_width = 14
             for f in page["fields"]:
                 raw=effective_fields(page,state).get(f["id"],"")
@@ -225,7 +259,7 @@ def export(app,obj,path):
             for observation in page.get("observations",[]):
                 append(ws,[observation["label"],state.get("observations",{}).get(observation["id"],""),None,None,observation.get("meaning")])
             for r,model in zip(result,page["results"]):
-                equation = row_equation(model, r, symbols)
+                equation = row_equation(model, r, symbols, constants)
                 try:
                     readable = linear_text(equation)
                     size, img = raster(equation)

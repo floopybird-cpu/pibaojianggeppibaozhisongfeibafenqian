@@ -14,6 +14,28 @@ from xml.etree import ElementTree as ET
 _lock=threading.RLock()
 
 
+@lru_cache(maxsize=1)
+def configure_ui_font():
+    from PySide6.QtGui import QFont, QFontDatabase, QFontMetrics
+    from PySide6.QtWidgets import QApplication
+    app = QApplication.instance()
+    if app is None:
+        return
+    families = ["Microsoft YaHei UI","Microsoft YaHei","Noto Sans CJK SC","SimSun"]
+    installed = set(QFontDatabase.families())
+    if not any(name in installed and QFontMetrics(QFont(name)).inFontUcs4(ord("测")) for name in families):
+        directory = Path(os.environ.get("WINDIR", "C:/Windows"))/"Fonts"
+        for name in ("msyh.ttc","msyhbd.ttc","simsun.ttc"):
+            if (directory/name).is_file():
+                QFontDatabase.addApplicationFont(str(directory/name))
+        installed = set(QFontDatabase.families())
+    chosen = next((name for name in families if name in installed and QFontMetrics(QFont(name)).inFontUcs4(ord("测"))),None)
+    if chosen:
+        f = app.font()
+        f.setFamilies([chosen, *[name for name in families if name != chosen]])
+        app.setFont(f)
+
+
 @lru_cache(maxsize=64)
 def _font(characters):
     import ziamath

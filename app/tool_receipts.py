@@ -4,6 +4,15 @@ import json
 import re
 
 
+def allows_null(spec):
+    kind = spec.get("type")
+    if "anyOf" in spec or "oneOf" in spec:
+        return any(allows_null(branch) for branch in spec.get("anyOf", spec.get("oneOf", [])))
+    if "enum" in spec:
+        return None in spec["enum"]
+    return kind in (None, "null") or isinstance(kind, list) and "null" in kind
+
+
 def project_empty_extras(value,schema):
     """Project empty undeclared placeholders from closed objects; retain the raw value."""
     paths=[]
@@ -16,7 +25,10 @@ def project_empty_extras(value,schema):
         for key,item in part.items():
             at=path+"/"+str(key).replace("~","~0").replace("/","~1")
             empty=item is None or isinstance(item,(str,list,dict)) and len(item)==0
-            if key not in properties and spec.get("additionalProperties") is False and empty:
+            declared = properties.get(key, {})
+            optional_null = (key in properties and key not in spec.get("required", []) and item is None
+                             and not allows_null(declared))
+            if optional_null or (key not in properties and spec.get("additionalProperties") is False and empty):
                 paths.append(at);continue
             child=properties.get(key,spec.get("additionalProperties",{}))
             result[key]=visit(item,child,at)
@@ -28,7 +40,9 @@ def strict_declarations(tools):
     def normalize(schema):
         result={k:copy.deepcopy(v) for k,v in schema.items() if k not in ("minLength","maxLength","minItems","maxItems")}
         if result.get("type")=="object":
-            result["properties"]={k:normalize(v) for k,v in result.get("properties",{}).items()}
+            required=set(result.get("required", []))
+            result["properties"]={k:(normalize(v) if k in required or allows_null(v) else
+                                      {"anyOf":[normalize(v),{"type":"null"}]}) for k,v in result.get("properties",{}).items()}
             result["required"]=list(result["properties"])
             result["additionalProperties"]=False
         if result.get("type")=="array":result["items"]=normalize(result["items"])

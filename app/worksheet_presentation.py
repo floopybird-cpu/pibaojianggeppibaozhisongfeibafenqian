@@ -102,14 +102,19 @@ def equation_symbols(page):
     import ast
     from .worksheet_math import expression_tree
     items = page["fields"] + [c for t in page["tables"] for c in t["columns"] + t.get("derived", [])] + page["results"]
+    from .worksheet_notation import id_symbol, suggested_symbol, unused_symbol
     symbols = {}
+    reserved = {s for item in items if (s := symbol_tex(item.get("symbol")))}
+    used = set()
     for item in items:
         key = item["id"]
         symbol = symbol_tex(item.get("symbol"))
         if not symbol:
-            tail = re.search(r"(?:^|\s)(" + SYMBOL + r")$", item.get("label", ""))
+            tail = re.search(r"(?<![A-Za-z0-9Α-ω_])(" + SYMBOL + r")\s*$", item.get("label", ""))
             if tail:
                 symbol = symbol_tex(tail[1])
+        if not symbol:
+            symbol = symbol_tex(id_symbol(key))
         if not symbol and item.get("expr"):
             expr = expression_tree(item["expr"])
             note = item.get("note","")
@@ -122,31 +127,44 @@ def equation_symbols(page):
                 src = symbols.get(expr.args[0].id,"")
                 m = re.fullmatch(r"([A-Za-zΑ-ω])_\{[ijkn]\}",src)
                 if m:symbol = r"\overline{"+m[1]+"}"
-            elif (first := ASSIGN.search(note)) and (len(set(ASSIGN.findall(note)))==1 or re.fullmatch(r"[\u3400-\u9fff\s]{0,18}(?:系数|效率|功率|速度|温差|位移)",note[:first.start()])):
+            elif (first := ASSIGN.match(note.strip())) and (len(set(ASSIGN.findall(note)))==1 or re.fullmatch(r"[\u3400-\u9fff\s]{0,18}(?:系数|效率|功率|速度|温差|位移)",note[:first.start()])):
                 candidate = first[1]
                 # The quantity on the left of an equation about an input can differ from this output.
                 if not any(symbol_tex(candidate)==existing for existing in symbols.values()):
                     symbol = symbol_tex(candidate)
-        name = re.sub(r"[^A-Za-z0-9\u3400-\u9fffΑ-ω °℃·+-]+"," ",item["label"]).strip()
-        symbols[key] = symbol or r"\text{"+(name or "该量")+"}"
+        explicit = symbol_tex(item.get("symbol"))
+        if not symbol:
+            candidate = suggested_symbol(item)
+            symbol = symbol_tex(candidate) if candidate else ""
+        if not symbol:
+            symbol = "y" if item.get("expr") else "x"
+        symbols[key] = unused_symbol(symbol, used if explicit else used | reserved)
+        used.add(symbols[key])
     return symbols
 
 
-def row_equation(item, row, symbols):
+def row_equation(item, row, symbols, constants=None):
     import ast
     from .worksheet_math import expression_tree
     from .worksheet_output import formula
-    rhs = formula(item["expr"], display_names=symbols)
+    rhs = formula(item["expr"], display_names=symbols, constants=constants)
     expr = expression_tree(item["expr"])
-    if isinstance(expr,ast.Call) and expr.func.id=="mean" and isinstance(expr.args[0],ast.Name):
+    if isinstance(expr,ast.Call) and expr.func.id in ("mean","sum") and isinstance(expr.args[0],ast.Name):
         term = symbols.get(expr.args[0].id,"")
-        indexed = re.search(r"_\{([ijkn])\}$",term)
-        if indexed:
-            rhs = r"\frac{1}{N}\sum_{"+indexed[1]+r"=1}^{N} "+term
+        if term:
+            match = re.search(r"_\{([ijkn])\}$",term)
+            idx = match[1] if match else "i"
+            element = term if match else "{"+term+"}_{"+idx+"}"
+            rhs = (r"\frac{1}{N}" if expr.func.id=="mean" else "") + r"\sum_{"+idx+"=1}^{N} "+element
     tex = symbols[item["id"]] + "=" + rhs
     display = row.get("display","").split("（",1)[0].strip()
     if display:
         value = re.sub(r"([+-]?\d+(?:\.\d+)?)[eE]([+-]?\d+)",lambda m:m[1]+r"\times 10^{"+str(int(m[2]))+"}",display)
+        if re.fullmatch(r"[+-]?\d+\.\d+",value) and 0 < abs(float(value)) < 1e-3:
+            from decimal import Decimal
+            d = Decimal(value)
+            power = d.adjusted()
+            value = str(d.scaleb(-power))+r"\times 10^{"+str(power)+"}"
         unit = unit_text(item.get("unit",""))
         unit = re.sub(r"[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻]+",lambda m:"^{"+m[0].translate(str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻","0123456789+-"))+"}",unit)
         tex += "=" + value.replace("±",r"\pm ")

@@ -1,0 +1,1233 @@
+{
+  "id": "dispersion",
+  "title": "色散、折射率与光弹效应",
+  "goal": "按照课程讲义记录色散、折射率与光弹效应的实验现象、处理测量数据并核对结果。",
+  "methods": [
+    {
+      "purpose": "搭建分离式平台光谱仪，观察氦光谱色散，测定黄光和绿光的最小偏向角，计算棱镜玻璃折射率及不确定度",
+      "concept": "等边三棱镜顶角A，单色光经过两次折射后偏向角δ；转动三棱镜使偏向角先减小后增大，临界位置为最小偏向角δmin，此时入射角等于出射角。折射率满足 n=sin((A+δmin)/2)/sin(A/2)。需先测未放棱镜时入射光方位φ0，再测各谱线最小偏向角位置的出射方位φ，δmin=|φ-φ0|。",
+      "interpretation": "不同波长谱线的最小偏向角不同，导致折射率不同，体现正常色散；n随波长增大而减小的程度反映材料色散能力。最小偏向角位置的读数对应光强最集中的方位，是精确测量折射率的关键。",
+      "page": {
+        "id": "prism_minimum_deviation",
+        "title": "三棱镜最小偏向角法测折射率",
+        "unit_system": "SI",
+        "check_dimensions": true,
+        "fields": [
+          {
+            "id": "prism_apex_angle",
+            "label": "三棱镜顶角A",
+            "unit": "deg",
+            "hint": "由分光计两光学面法线夹角测得或按等边棱镜标称值60录入，本页统一使用"
+          },
+          {
+            "id": "phi0",
+            "label": "入射光方位φ0",
+            "unit": "deg",
+            "hint": "取下三棱镜后，望远镜分划板竖直线对准狭缝像时转盘角度读数，估读一位"
+          },
+          {
+            "id": "phi_yellow",
+            "label": "黄光谱线出射方位φ",
+            "unit": "deg",
+            "hint": "转动小平台找到黄光最小偏向角临界位置后，望远镜竖直线对准该谱线像时的转盘角度读数"
+          },
+          {
+            "id": "phi_green",
+            "label": "绿光谱线出射方位φ",
+            "unit": "deg",
+            "hint": "转动小平台找到绿光最小偏向角临界位置后，望远镜竖直线对准该谱线像时的转盘角度读数"
+          }
+        ],
+        "tables": [
+          {
+            "id": "spectral_lines",
+            "title": "两条谱线最小偏向角测量表",
+            "rows": 3,
+            "entry_mode": "samples",
+            "columns": [
+              {
+                "id": "line_name",
+                "label": "谱线颜色",
+                "unit": "文字",
+                "hint": "填写黄光或绿光",
+                "type": "text"
+              },
+              {
+                "id": "phi",
+                "label": "出射方位φ",
+                "unit": "deg",
+                "hint": "该谱线最小偏向角临界位置时转盘角度读数，估读一位"
+              }
+            ],
+            "derived": [
+              {
+                "id": "dev_min",
+                "label": "最小偏向角δmin",
+                "unit": "deg",
+                "expr": "abs(phi-phi0)"
+              },
+              {
+                "id": "refractive_index",
+                "label": "折射率n",
+                "unit": "1",
+                "expr": "sin((prism_apex_angle+dev_min)/2)/sin(prism_apex_angle/2)"
+              }
+            ]
+          },
+          {
+            "id": "repeat_readings",
+            "title": "同一条谱线最小偏向角重复读数表",
+            "rows": 3,
+            "entry_mode": "groups",
+            "columns": [
+              {
+                "id": "trial",
+                "label": "测量序号",
+                "unit": "1",
+                "hint": "1、2、3…"
+              },
+              {
+                "id": "phi_repeat",
+                "label": "出射方位φ",
+                "unit": "deg",
+                "hint": "同一谱线最小偏向角位置重复对准读数"
+              }
+            ],
+            "derived": [
+              {
+                "id": "dev_repeat",
+                "label": "最小偏向角δmin",
+                "unit": "deg",
+                "expr": "abs(phi_repeat-phi0)"
+              },
+              {
+                "id": "n_repeat",
+                "label": "折射率n",
+                "unit": "1",
+                "expr": "sin((prism_apex_angle+dev_repeat)/2)/sin(prism_apex_angle/2)"
+              }
+            ]
+          }
+        ],
+        "results": [
+          {
+            "id": "n_yellow",
+            "label": "黄光折射率n",
+            "unit": "1",
+            "expr": "sin((prism_apex_angle+abs(phi_yellow-phi0))/2)/sin(prism_apex_angle/2)",
+            "note": "式(1-1)，黄光谱线"
+          },
+          {
+            "id": "n_green",
+            "label": "绿光折射率n",
+            "unit": "1",
+            "expr": "sin((prism_apex_angle+abs(phi_green-phi0))/2)/sin(prism_apex_angle/2)",
+            "note": "式(1-1)，绿光谱线"
+          },
+          {
+            "id": "n_mean_repeat",
+            "label": "重复读数平均折射率",
+            "unit": "1",
+            "expr": "mean(n_repeat)",
+            "note": "同一谱线重复读数的平均折射率，附 A 类标准不确定度。",
+            "uncertainty": "sem(n_repeat)"
+          }
+        ],
+        "plots": []
+      }
+    },
+    {
+      "purpose": "用半导体激光经偏振片入射三棱镜光学面，转动转台和偏振片使反射光最暗，读取入射角即布鲁斯特角，计算折射率，同时校正偏振片方位",
+      "concept": "当入射角θi满足tanθB=n时，反射光中P分量消失，只剩S分量；若入射光为P偏振则反射光最暗。此时θi=θB，n=tanθB。适用条件为光从空气射向折射率为n的介质，且偏振片方位使入射光含P分量可调。",
+      "interpretation": "反射光点最暗对应的入射角即布鲁斯特角；由此得到的折射率与棱镜最小偏向角法结果比较，可检验测量一致性；偏振片透光轴方位由此校正。",
+      "page": {
+        "id": "brewster_angle",
+        "title": "布鲁斯特角法测折射率并校正偏振片",
+        "unit_system": "SI",
+        "check_dimensions": true,
+        "fields": [
+          {
+            "id": "brewster_angle",
+            "label": "布鲁斯特角θB",
+            "unit": "deg",
+            "hint": "反复微调入射角和偏振片方位使白屏反射光点最暗时的入射角读数"
+          },
+          {
+            "id": "brewster_repeat_1",
+            "label": "重复测量1 θB",
+            "unit": "deg",
+            "hint": "重复微调反射光最暗时的入射角读数"
+          },
+          {
+            "id": "brewster_repeat_2",
+            "label": "重复测量2 θB",
+            "unit": "deg",
+            "hint": "重复微调反射光最暗时的入射角读数"
+          },
+          {
+            "id": "brewster_repeat_3",
+            "label": "重复测量3 θB",
+            "unit": "deg",
+            "hint": "重复微调反射光最暗时的入射角读数"
+          }
+        ],
+        "tables": [
+          {
+            "id": "brewster_repeats",
+            "title": "布鲁斯特角重复测量表",
+            "rows": 3,
+            "entry_mode": "groups",
+            "columns": [
+              {
+                "id": "trial",
+                "label": "测量序号",
+                "unit": "1",
+                "hint": "1、2、3…"
+              },
+              {
+                "id": "thetaB",
+                "label": "布鲁斯特角θB",
+                "unit": "deg",
+                "hint": "反射光点最暗时的入射角读数"
+              },
+              {
+                "id": "polarizer_azimuth",
+                "label": "偏振片方位角",
+                "unit": "deg",
+                "hint": "反射光最暗时偏振片方位读数，用于校正"
+              }
+            ],
+            "derived": [
+              {
+                "id": "n_brewster",
+                "label": "折射率n",
+                "unit": "1",
+                "expr": "tan(thetaB)"
+              }
+            ]
+          }
+        ],
+        "results": [
+          {
+            "id": "n_brewster_mean",
+            "label": "布鲁斯特角法平均折射率",
+            "unit": "1",
+            "expr": "mean(n_brewster)",
+            "note": "重复组表"
+          },
+          {
+            "id": "n_brewster_std",
+            "label": "折射率标准差",
+            "unit": "1",
+            "expr": "std(n_brewster)",
+            "note": "重复组表，反映测量分散性"
+          },
+          {
+            "id": "polarizer_azimuth_mean",
+            "label": "校正偏振片方位平均值",
+            "unit": "deg",
+            "expr": "mean(polarizer_azimuth)",
+            "note": "重复组表，用于后续彩虹偏振观察"
+          }
+        ],
+        "plots": [
+          {
+            "title": "折射率随重复测量变化",
+            "table": "brewster_repeats",
+            "x": "trial",
+            "ys": [
+              "n_brewster"
+            ],
+            "fit": "none"
+          }
+        ]
+      }
+    },
+    {
+      "purpose": "用白光照射玻璃球观察虹和霓，或用激光照射亚克力棒观察幻日、虹和霓，测定虹和霓的出射角/偏折角，反推材料折射率",
+      "concept": "虹为一次反射、两次折射，偏折角φ=π+2θ1-4θ2，存在极小值φm；霓为两次反射、两次折射，偏折角φ=6θ2-2θ1，也存在极小值。由测得最小偏折角φm，可反解折射率n。对虹：sin((φm-π)/4)=-sqrt((4-n^2)/3)对应极小值条件；对霓：sin(φm/6)=-sqrt((9-n^2)/8)对应极小值条件。实验中也常直接由入射角θ1和出射角φ用式(2-5)、(2-8)拟合n。",
+      "interpretation": "虹和霓的亮带位置对应偏折角极小值，光线最密集；不同颜色偏折角不同形成色散。测得虹和霓的角位置即可反推介质折射率，并与水的标称值1.333比较。",
+      "page": {
+        "id": "rainbow_angular",
+        "title": "虹和霓出射角测折射率",
+        "unit_system": "SI",
+        "check_dimensions": true,
+        "fields": [],
+        "tables": [
+          {
+            "id": "primary",
+            "title": "虹的极值偏折角",
+            "rows": 3,
+            "entry_mode": "groups",
+            "columns": [
+              {
+                "id": "angle_primary",
+                "label": "极值偏折角",
+                "unit": "deg",
+                "hint": "以入射方向为基准，虹用式(2-6)、霓用式(2-9)的夹角约定"
+              }
+            ],
+            "derived": [
+              {
+                "id": "primary1",
+                "label": "虹试算 1",
+                "unit": "1",
+                "expr": "1.5-((pi+2*asin(sqrt((4-1.5**2)/3))-4*asin((sqrt((4-1.5**2)/3))/1.5))-angle_primary)/(4*tan(asin((sqrt((4-1.5**2)/3))/1.5))/1.5)"
+              },
+              {
+                "id": "primary2",
+                "label": "虹试算 2",
+                "unit": "1",
+                "expr": "primary1-((pi+2*asin(sqrt((4-primary1**2)/3))-4*asin((sqrt((4-primary1**2)/3))/primary1))-angle_primary)/(4*tan(asin((sqrt((4-primary1**2)/3))/primary1))/primary1)"
+              },
+              {
+                "id": "primary3",
+                "label": "虹试算 3",
+                "unit": "1",
+                "expr": "primary2-((pi+2*asin(sqrt((4-primary2**2)/3))-4*asin((sqrt((4-primary2**2)/3))/primary2))-angle_primary)/(4*tan(asin((sqrt((4-primary2**2)/3))/primary2))/primary2)"
+              },
+              {
+                "id": "primary4",
+                "label": "虹折射率",
+                "unit": "1",
+                "expr": "primary3-((pi+2*asin(sqrt((4-primary3**2)/3))-4*asin((sqrt((4-primary3**2)/3))/primary3))-angle_primary)/(4*tan(asin((sqrt((4-primary3**2)/3))/primary3))/primary3)"
+              }
+            ]
+          },
+          {
+            "id": "secondary",
+            "title": "霓的极值偏折角",
+            "rows": 3,
+            "entry_mode": "groups",
+            "columns": [
+              {
+                "id": "angle_secondary",
+                "label": "极值偏折角",
+                "unit": "deg",
+                "hint": "以入射方向为基准，虹用式(2-6)、霓用式(2-9)的夹角约定"
+              }
+            ],
+            "derived": [
+              {
+                "id": "secondary1",
+                "label": "霓试算 1",
+                "unit": "1",
+                "expr": "1.5-((6*asin((sqrt((9-1.5**2)/8))/1.5)-2*asin(sqrt((9-1.5**2)/8)))-angle_secondary)/(-6*tan(asin((sqrt((9-1.5**2)/8))/1.5))/1.5)"
+              },
+              {
+                "id": "secondary2",
+                "label": "霓试算 2",
+                "unit": "1",
+                "expr": "secondary1-((6*asin((sqrt((9-secondary1**2)/8))/secondary1)-2*asin(sqrt((9-secondary1**2)/8)))-angle_secondary)/(-6*tan(asin((sqrt((9-secondary1**2)/8))/secondary1))/secondary1)"
+              },
+              {
+                "id": "secondary3",
+                "label": "霓试算 3",
+                "unit": "1",
+                "expr": "secondary2-((6*asin((sqrt((9-secondary2**2)/8))/secondary2)-2*asin(sqrt((9-secondary2**2)/8)))-angle_secondary)/(-6*tan(asin((sqrt((9-secondary2**2)/8))/secondary2))/secondary2)"
+              },
+              {
+                "id": "secondary4",
+                "label": "霓折射率",
+                "unit": "1",
+                "expr": "secondary3-((6*asin((sqrt((9-secondary3**2)/8))/secondary3)-2*asin(sqrt((9-secondary3**2)/8)))-angle_secondary)/(-6*tan(asin((sqrt((9-secondary3**2)/8))/secondary3))/secondary3)"
+              }
+            ]
+          }
+        ],
+        "results": [
+          {
+            "id": "primary_avg",
+            "label": "虹给出的平均折射率",
+            "unit": "1",
+            "expr": "mean(primary4)",
+            "note": "按讲义极值方程反求；以 n=1.5 起算，只用于本实验透明介质的物理解分支。"
+          },
+          {
+            "id": "secondary_avg",
+            "label": "霓给出的平均折射率",
+            "unit": "1",
+            "expr": "mean(secondary4)",
+            "note": "按讲义极值方程反求；以 n=1.5 起算，只用于本实验透明介质的物理解分支。"
+          }
+        ],
+        "plots": []
+      }
+    },
+    {
+      "purpose": "利用布鲁斯特角实验校正好的偏振片，旋转偏振片观察虹和霓的明暗变化，判断其偏振属性；并定性观察玻璃球虹霓、幻日现象",
+      "concept": "光在介质界面反射和折射时P分量与S分量行为不同；全反射临界附近及多次反射后出射的彩虹光具有显著偏振特性。旋转偏振片可检验不同方位下的光强变化，若存在明显明暗变化则说明有偏振性。",
+      "interpretation": "偏振片旋转时虹/霓亮度随方位变化，说明彩虹光为部分偏振或强偏振光；最亮和最暗方位分别对应透光轴平行或垂直主要振动方向。该定性观察与菲涅尔公式预测一致。",
+      "page": {
+        "id": "rainbow_polarization_observation",
+        "title": "虹和霓偏振状态定性观察",
+        "unit_system": "SI",
+        "check_dimensions": true,
+        "fields": [
+          {
+            "id": "glassball_diameter_large",
+            "label": "大玻璃球直径",
+            "unit": "mm",
+            "hint": "观察玻璃球虹霓用，可留空"
+          },
+          {
+            "id": "glassball_diameter_small",
+            "label": "小玻璃球直径",
+            "unit": "mm",
+            "hint": "观察玻璃球虹霓用，可留空"
+          },
+          {
+            "id": "acrylic_rod_diameter_chosen",
+            "label": "选用亚克力棒直径",
+            "unit": "mm",
+            "hint": "从1、2、3、4、5、10、12、15中选用，记录实际值"
+          },
+          {
+            "id": "polarizer_bright_azimuth",
+            "label": "虹最亮时偏振片方位",
+            "unit": "deg",
+            "hint": "旋转偏振片使虹最亮时的方位角读数"
+          },
+          {
+            "id": "polarizer_dark_azimuth",
+            "label": "虹最暗时偏振片方位",
+            "unit": "deg",
+            "hint": "旋转偏振片使虹最暗时的方位角读数"
+          },
+          {
+            "id": "polarization_contrast_text",
+            "label": "虹/霓偏振明暗对比描述",
+            "unit": "文字",
+            "hint": "记录旋转偏振片时虹和霓亮度变化的定性描述，例如明暗变化明显/不明显",
+            "type": "text"
+          },
+          {
+            "id": "sundog_observation_text",
+            "label": "幻日/虹/霓定性观察描述",
+            "unit": "文字",
+            "hint": "记录是否观察到幻日、虹、霓及其颜色顺序、位置关系等",
+            "type": "text"
+          }
+        ],
+        "tables": [
+          {
+            "id": "polarization_observations",
+            "title": "偏振片旋转下虹/霓明暗观察表",
+            "rows": 3,
+            "entry_mode": "groups",
+            "columns": [
+              {
+                "id": "trial",
+                "label": "观察序号",
+                "unit": "1",
+                "hint": "1、2、3…"
+              },
+              {
+                "id": "phenomenon",
+                "label": "观察现象",
+                "unit": "文字",
+                "hint": "虹或霓",
+                "type": "text"
+              },
+              {
+                "id": "bright_azimuth",
+                "label": "最亮方位",
+                "unit": "deg",
+                "hint": "旋转偏振片时该现象最亮对应的偏振片方位角"
+              },
+              {
+                "id": "dark_azimuth",
+                "label": "最暗方位",
+                "unit": "deg",
+                "hint": "该现象最暗对应的偏振片方位角"
+              },
+              {
+                "id": "brightness_note",
+                "label": "明暗对比描述",
+                "unit": "文字",
+                "hint": "定性记录亮度变化强弱",
+                "type": "text"
+              }
+            ],
+            "derived": [
+              {
+                "id": "azimuth_difference",
+                "label": "最亮最暗方位差",
+                "unit": "deg",
+                "expr": "abs(bright_azimuth-dark_azimuth)"
+              }
+            ]
+          }
+        ],
+        "results": [
+          {
+            "id": "polarizer_contrast_mean",
+            "label": "最亮最暗方位差平均",
+            "unit": "deg",
+            "expr": "mean(azimuth_difference)",
+            "note": "重复组表，90°附近说明偏振片正交时消光明显"
+          },
+          {
+            "id": "polarizer_contrast_std",
+            "label": "最亮最暗方位差标准差",
+            "unit": "deg",
+            "expr": "std(azimuth_difference)",
+            "note": "重复组表"
+          }
+        ],
+        "plots": []
+      }
+    },
+    {
+      "purpose": "使用半规仪测量待测物镜中凹凸透镜和双凸透镜的凸面曲率半径R1、凹面曲率半径R2及最大厚度D，每个参数至少测量6次求平均。",
+      "concept": "厚透镜制造公式：1/f = (n-1)(1/R1 - 1/R2 + (n-1)D/(n R1 R2))，适用于空气中厚透镜，R1为入射面曲率半径（向左凸为正），R2为出射面曲率半径（向左凸为正）。",
+      "interpretation": "曲率半径和厚度的精确测量是计算折射率的基础，曲率半径符号决定透镜类型（凸/凹）。",
+      "page": {
+        "id": "lens_geometry",
+        "title": "透镜几何参数测量",
+        "unit_system": "SI",
+        "check_dimensions": true,
+        "fields": [],
+        "tables": [
+          {
+            "id": "geo_meniscus",
+            "title": "凹凸透镜几何尺寸测量",
+            "rows": 3,
+            "entry_mode": "groups",
+            "columns": [
+              {
+                "id": "R1_m",
+                "label": "曲率半径R1",
+                "unit": "mm",
+                "hint": "入射面曲率半径，向左凸为正"
+              },
+              {
+                "id": "R2_m",
+                "label": "曲率半径R2",
+                "unit": "mm",
+                "hint": "出射面曲率半径，向左凸为正"
+              },
+              {
+                "id": "D_m",
+                "label": "最大厚度D",
+                "unit": "mm",
+                "hint": "透镜中心最大厚度"
+              }
+            ],
+            "derived": []
+          },
+          {
+            "id": "geo_biconvex",
+            "title": "双凸透镜几何尺寸测量",
+            "rows": 3,
+            "entry_mode": "groups",
+            "columns": [
+              {
+                "id": "R1_b",
+                "label": "曲率半径R1",
+                "unit": "mm",
+                "hint": "入射面曲率半径，向左凸为正"
+              },
+              {
+                "id": "R2_b",
+                "label": "曲率半径R2",
+                "unit": "mm",
+                "hint": "出射面曲率半径，向左凸为正"
+              },
+              {
+                "id": "D_b",
+                "label": "最大厚度D",
+                "unit": "mm",
+                "hint": "透镜中心最大厚度"
+              }
+            ],
+            "derived": []
+          }
+        ],
+        "results": [
+          {
+            "id": "R1_meniscus_avg",
+            "label": "凹凸透镜平均曲率半径R1",
+            "unit": "mm",
+            "expr": "mean(R1_m)"
+          },
+          {
+            "id": "R2_meniscus_avg",
+            "label": "凹凸透镜平均曲率半径R2",
+            "unit": "mm",
+            "expr": "mean(R2_m)"
+          },
+          {
+            "id": "D_meniscus_avg",
+            "label": "凹凸透镜平均最大厚度D",
+            "unit": "mm",
+            "expr": "mean(D_m)"
+          },
+          {
+            "id": "R1_biconvex_avg",
+            "label": "双凸透镜平均曲率半径R1",
+            "unit": "mm",
+            "expr": "mean(R1_b)"
+          },
+          {
+            "id": "R2_biconvex_avg",
+            "label": "双凸透镜平均曲率半径R2",
+            "unit": "mm",
+            "expr": "mean(R2_b)"
+          },
+          {
+            "id": "D_biconvex_avg",
+            "label": "双凸透镜平均最大厚度D",
+            "unit": "mm",
+            "expr": "mean(D_b)"
+          }
+        ],
+        "plots": []
+      }
+    },
+    {
+      "purpose": "利用平行光管聚焦法测量双凸透镜的焦距，正反各测至少6次，计算平均焦距，结合几何参数求凸透镜材料折射率n1。",
+      "concept": "平行光聚焦法：平行光经过凸透镜汇聚于焦点，焦距f1为透镜与白板的最小光点距离。由厚透镜公式解出折射率n1 = ?（需根据公式反解）。",
+      "interpretation": "焦距与材料折射率及几何形状直接相关，通过已知几何参数和测得焦距可标定材料折射率。",
+      "page": {
+        "id": "convex_focal_length",
+        "title": "凸透镜焦距测量与折射率计算",
+        "unit_system": "SI",
+        "check_dimensions": true,
+        "fields": [
+          {
+            "id": "r_one",
+            "label": "入射面的带号曲率半径",
+            "unit": "mm",
+            "hint": "沿讲义第 1 页取光路和符号，沿用几何测量页的平均值"
+          },
+          {
+            "id": "r_two",
+            "label": "出射面的带号曲率半径",
+            "unit": "mm",
+            "hint": "沿讲义第 1 页取光路和符号，沿用几何测量页的平均值"
+          },
+          {
+            "id": "thick",
+            "label": "透镜中心厚度",
+            "unit": "mm",
+            "hint": "沿讲义第 1 页取光路和符号，沿用几何测量页的平均值"
+          }
+        ],
+        "tables": [
+          {
+            "id": "focal_convex",
+            "title": "凸透镜焦距测量结果",
+            "rows": 3,
+            "entry_mode": "groups",
+            "columns": [
+              {
+                "id": "f11",
+                "label": "正测焦距f11",
+                "unit": "mm",
+                "hint": "正向放置时透镜与白板距离"
+              },
+              {
+                "id": "f12",
+                "label": "反测焦距f12",
+                "unit": "mm",
+                "hint": "反向放置时透镜与白板距离"
+              }
+            ],
+            "derived": []
+          }
+        ],
+        "results": [
+          {
+            "id": "f1avg",
+            "label": "凸透镜平均焦距",
+            "unit": "mm",
+            "expr": "(mean(f11)+mean(f12))/2",
+            "note": "分别取正面和反面测量平均，再取两者均值"
+          },
+          {
+            "id": "curvature",
+            "label": "两面曲率差",
+            "unit": "1/m",
+            "expr": "1/r_one-1/r_two",
+            "note": "带号曲率半径"
+          },
+          {
+            "id": "thickness_term",
+            "label": "厚度修正量",
+            "unit": "1/m",
+            "expr": "thick/(r_one*r_two)",
+            "note": "厚透镜制造公式"
+          },
+          {
+            "id": "coef_b",
+            "label": "二次方程的一次项系数绝对符号约定量",
+            "unit": "1/m",
+            "expr": "curvature+2*thickness_term+1/f1avg",
+            "note": "令 A=曲率差+厚度修正量，方程为 A n²−B n+厚度修正量=0"
+          },
+          {
+            "id": "index_glass",
+            "label": "玻璃折射率",
+            "unit": "1",
+            "expr": "(coef_b+(curvature+thickness_term)/abs(curvature+thickness_term)*sqrt(coef_b**2-4*(curvature+thickness_term)*thickness_term))/(2*(curvature+thickness_term))",
+            "note": "按式(1)解二次方程，选择该透镜对应的折射率大于 1 的物理解"
+          }
+        ],
+        "plots": [],
+        "preset_links": {
+          "r_one": "R1_biconvex_avg",
+          "r_two": "R2_biconvex_avg",
+          "thick": "D_biconvex_avg"
+        }
+      }
+    },
+    {
+      "purpose": "通过凸-凹透镜组等效焦距公式反推凹透镜焦距，测量多组(F,d)数据进行线性拟合求f2，进而计算凹透镜材料折射率n2。",
+      "concept": "透镜组等效焦距公式：1/(F-d) = 1/(f1-d) + 1/f2，其中F为系统等效焦距，d为两透镜间距，f1为凸透镜焦距，f2为凹透镜焦距（负值）。对1/(F-d) vs. 1/(f1-d)线性拟合，截距为1/f2。",
+      "interpretation": "通过线性拟合截距求得凹透镜焦距，结合几何参数可计算凹透镜折射率，验证消色差设计的材料匹配。",
+      "page": {
+        "id": "concave_focal_length",
+        "title": "凹透镜焦距测量与折射率计算",
+        "unit_system": "SI",
+        "check_dimensions": true,
+        "fields": [
+          {
+            "id": "r_one",
+            "label": "入射面的带号曲率半径",
+            "unit": "mm",
+            "hint": "沿讲义第 1 页取光路和符号，沿用几何测量页的平均值"
+          },
+          {
+            "id": "r_two",
+            "label": "出射面的带号曲率半径",
+            "unit": "mm",
+            "hint": "沿讲义第 1 页取光路和符号，沿用几何测量页的平均值"
+          },
+          {
+            "id": "thick",
+            "label": "透镜中心厚度",
+            "unit": "mm",
+            "hint": "沿讲义第 1 页取光路和符号，沿用几何测量页的平均值"
+          },
+          {
+            "id": "f_positive",
+            "label": "凸透镜焦距",
+            "unit": "mm",
+            "hint": "由前一页的正反测量平均得到"
+          }
+        ],
+        "tables": [
+          {
+            "id": "lens_group",
+            "title": "透镜组等效焦距和透镜间隔测量结果",
+            "rows": 3,
+            "entry_mode": "groups",
+            "columns": [
+              {
+                "id": "F",
+                "label": "等效焦距F",
+                "unit": "mm",
+                "hint": "系统焦点到凸透镜光心距离"
+              },
+              {
+                "id": "d",
+                "label": "透镜间隔d",
+                "unit": "mm",
+                "hint": "凸透镜光心到凹透镜光心距离"
+              }
+            ],
+            "derived": [
+              {
+                "id": "inv_fd",
+                "label": "1/(F−d)",
+                "unit": "1/m",
+                "expr": "1/(F-d)"
+              },
+              {
+                "id": "inv_f1d",
+                "label": "1/(f₁−d)",
+                "unit": "1/m",
+                "expr": "1/(f_positive-d)"
+              }
+            ]
+          }
+        ],
+        "results": [
+          {
+            "id": "f2",
+            "label": "凹透镜焦距",
+            "unit": "mm",
+            "expr": "1/intercept(inv_f1d,inv_fd)",
+            "note": "按讲义式(8)拟合倒数关系，负焦距对应发散透镜"
+          },
+          {
+            "id": "curvature",
+            "label": "两面曲率差",
+            "unit": "1/m",
+            "expr": "1/r_one-1/r_two",
+            "note": "带号曲率半径"
+          },
+          {
+            "id": "thickness_term",
+            "label": "厚度修正量",
+            "unit": "1/m",
+            "expr": "thick/(r_one*r_two)",
+            "note": "厚透镜制造公式"
+          },
+          {
+            "id": "coef_b",
+            "label": "二次方程的一次项系数绝对符号约定量",
+            "unit": "1/m",
+            "expr": "curvature+2*thickness_term+1/f2",
+            "note": "令 A=曲率差+厚度修正量，方程为 A n²−B n+厚度修正量=0"
+          },
+          {
+            "id": "index_glass",
+            "label": "玻璃折射率",
+            "unit": "1",
+            "expr": "(coef_b+(curvature+thickness_term)/abs(curvature+thickness_term)*sqrt(coef_b**2-4*(curvature+thickness_term)*thickness_term))/(2*(curvature+thickness_term))",
+            "note": "按式(1)解二次方程，选择该透镜对应的折射率大于 1 的物理解"
+          }
+        ],
+        "plots": [
+          {
+            "title": "组合焦距的倒数关系",
+            "table": "lens_group",
+            "x": "inv_f1d",
+            "ys": [
+              "inv_fd"
+            ],
+            "fit": "linear"
+          }
+        ],
+        "preset_links": {
+          "r_one": "R1_meniscus_avg",
+          "r_two": "R2_meniscus_avg",
+          "thick": "D_meniscus_avg",
+          "f_positive": "f1avg"
+        }
+      }
+    },
+    {
+      "purpose": "在圆偏振光暗场下由零缓慢加载，记录等差线中心分别为1、2级等多组对径集中力与中心条纹级数，并测量圆盘直径和厚度，求材料条纹值。",
+      "concept": "圆偏振暗场光强 I=I0 sin²(φ/2)，暗条纹满足 φ/2=kπ，中心等差线级数 N1 与对径集中力 P 对应；对径受压圆盘材料条纹值 f0=8P/(πDN1)，f0 只与光源波长和材料有关，与 P 无关，可多次加载取平均。",
+      "interpretation": "中心条纹级数随载荷近似线性增大；由各组 P、N1、D 算出的 f0 在测量误差内一致，其平均值可作为该圆盘材料的条纹值，用于后续主应力差计算。",
+      "page": {
+        "id": "fringe_value",
+        "title": "圆偏振暗场条纹级数与材料条纹值",
+        "unit_system": "SI",
+        "check_dimensions": true,
+        "fields": [
+          {
+            "id": "disk_diameter",
+            "label": "圆盘直径 D",
+            "unit": "mm",
+            "hint": "用游标卡尺在不同方位测量后取平均，作为本页直径读数"
+          }
+        ],
+        "tables": [
+          {
+            "id": "f0_runs",
+            "title": "不同中心条纹级数下的材料条纹值",
+            "rows": 3,
+            "entry_mode": "groups",
+            "columns": [
+              {
+                "id": "load_P",
+                "label": "对径集中力 P",
+                "unit": "N",
+                "hint": "该次中心条纹达到对应级数时的压力读数"
+              },
+              {
+                "id": "center_N",
+                "label": "中心条纹级数 N1",
+                "unit": "1",
+                "hint": "圆偏振暗场中心暗纹级数，按1、2、3、4、5记录"
+              }
+            ],
+            "derived": [
+              {
+                "id": "f0_run",
+                "label": "该次材料条纹值 f0",
+                "unit": "N/m",
+                "expr": "8*load_P/(pi*disk_diameter*center_N)"
+              }
+            ]
+          }
+        ],
+        "results": [
+          {
+            "id": "f0_mean",
+            "label": "材料条纹值平均值 f0",
+            "unit": "N/m",
+            "expr": "mean(f0_run)",
+            "note": "式(11)及讲义第6页多次平均要求"
+          },
+          {
+            "id": "f0_std",
+            "label": "材料条纹值标准差",
+            "unit": "N/m",
+            "expr": "std(f0_run)",
+            "note": "用于评价多次加载一致性"
+          },
+          {
+            "id": "f0_sem",
+            "label": "材料条纹值标准误",
+            "unit": "N/m",
+            "expr": "sem(f0_run)",
+            "note": "用于评价平均值不确定度"
+          }
+        ],
+        "plots": [
+          {
+            "title": "中心条纹级数随对径集中力变化",
+            "table": "f0_runs",
+            "x": "load_P",
+            "ys": [
+              "center_N"
+            ],
+            "fit": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "purpose": "搭建正交偏振光路，观察加压圆盘的等差线和等倾线，旋转起偏器与检偏器至0°、15°、30°、45°、60°并拍摄等倾图，再插入两块1/4波片拍摄无等倾线的等差图。",
+      "concept": "正交平面偏振光场中 I=I0 sin²2α sin²(φ/2)；sin2α=0 对应等倾线（主应力方向与偏振方向一致），sin(φ/2)=0 对应等差线。圆偏振暗场插入正交1/4波片后等倾线消失，只剩等差线。",
+      "interpretation": "黑十字等倾线随起偏/检偏同步旋转而移动，反映主应力方向分布；条纹越密表示主应力差变化越大，应力越集中。圆偏振暗场下不再出现黑色等倾线，便于提取等差条纹。",
+      "page": {
+        "id": "isoclinic_observation",
+        "title": "正交偏振光场等倾线与等差线定性观察",
+        "unit_system": "SI",
+        "check_dimensions": true,
+        "fields": [
+          {
+            "id": "polarizer_angle_0",
+            "label": "初始正交位置起偏器角度",
+            "unit": "deg",
+            "hint": "两偏振片正交且出现黑十字等倾线时起偏器刻度"
+          },
+          {
+            "id": "analyzer_angle_0",
+            "label": "初始正交位置检偏器角度",
+            "unit": "deg",
+            "hint": "两偏振片正交且出现黑十字等倾线时检偏器刻度"
+          },
+          {
+            "id": "angle_step",
+            "label": "同步旋转步进角",
+            "unit": "deg",
+            "hint": "按讲义取15°同步旋转起偏器和检偏器"
+          },
+          {
+            "id": "pressure_reading",
+            "label": "观察时压力指示器读数",
+            "unit": "N",
+            "hint": "定性观察时记录压力架指示值，不超过量程"
+          },
+          {
+            "id": "cross_angle_15",
+            "label": "15°等倾图同步旋转角",
+            "unit": "deg",
+            "hint": "起偏器和检偏器同向同步旋转15°后的角度"
+          },
+          {
+            "id": "cross_angle_30",
+            "label": "30°等倾图同步旋转角",
+            "unit": "deg",
+            "hint": "起偏器和检偏器同向同步旋转30°后的角度"
+          },
+          {
+            "id": "cross_angle_45",
+            "label": "45°等倾图同步旋转角",
+            "unit": "deg",
+            "hint": "起偏器和检偏器同向同步旋转45°后的角度"
+          },
+          {
+            "id": "cross_angle_60",
+            "label": "60°等倾图同步旋转角",
+            "unit": "deg",
+            "hint": "起偏器和检偏器同向同步旋转60°后的角度"
+          }
+        ],
+        "tables": [
+          {
+            "id": "isoclinic_photos",
+            "title": "不同同步旋转角下的等倾图记录",
+            "rows": 3,
+            "entry_mode": "groups",
+            "columns": [
+              {
+                "id": "photo_no",
+                "label": "照片序号",
+                "unit": "1",
+                "hint": "按拍摄顺序填写"
+              },
+              {
+                "id": "sync_angle",
+                "label": "起偏器与检偏器同步旋转角",
+                "unit": "deg",
+                "hint": "0°为黑十字位置，随后15°、30°、45°、60°"
+              },
+              {
+                "id": "polarizer_angle",
+                "label": "起偏器角度",
+                "unit": "deg",
+                "hint": "该张等倾图拍摄时起偏器刻度"
+              },
+              {
+                "id": "analyzer_angle",
+                "label": "检偏器角度",
+                "unit": "deg",
+                "hint": "该张等倾图拍摄时检偏器刻度"
+              },
+              {
+                "id": "cross_visible",
+                "label": "是否可见黑十字等倾线",
+                "unit": "文字",
+                "hint": "可见/不可见/部分可见，定性记录",
+                "type": "text"
+              },
+              {
+                "id": "fringe_density_note",
+                "label": "等差线疏密观察",
+                "unit": "文字",
+                "hint": "描述条纹疏密及随载荷变化情况",
+                "type": "text"
+              },
+              {
+                "id": "photo_file",
+                "label": "照片文件名",
+                "unit": "文字",
+                "hint": "保存的等倾图或等差图文件名",
+                "type": "text"
+              }
+            ],
+            "derived": []
+          }
+        ],
+        "results": [
+          {
+            "id": "angle_span",
+            "label": "同步旋转角度范围",
+            "unit": "deg",
+            "expr": "max(sync_angle)-min(sync_angle)",
+            "note": "用于确认覆盖0°至60°的等倾图序列"
+          },
+          {
+            "id": "polarizer_analyzer_offset_mean",
+            "label": "起偏器与检偏器夹角平均值",
+            "unit": "deg",
+            "expr": "mean(polarizer_angle-analyzer_angle)",
+            "note": "正交偏振光路中两偏振片应保持正交"
+          }
+        ],
+        "plots": [
+          {
+            "title": "等倾线同步旋转角与检偏器角度关系",
+            "table": "isoclinic_photos",
+            "x": "sync_angle",
+            "ys": [
+              "analyzer_angle"
+            ],
+            "fit": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "purpose": "利用等倾线和等差图提取的等倾角θ、条纹级数N、材料条纹值f0和模型厚度d，沿x方向对剪应力差积分，计算圆盘对称轴上方一行计算点的σ1-σ2、τxy、σx、σy。",
+      "concept": "平面应力-光学定律 σ1-σ2=Nf0/d；τxy=(σ1-σ2)sin2θ/2；圆盘边缘原点应力为零，故(σx)0=σ2(sinθ)²（边缘σ2=0时取0）；沿x方向 σx 由剪应力差积分递推：(σx)k=(σx)k-1-(Δx/Δy)Δτk，其中 Δτk 为相邻两条积分线AB、CD剪应力差的平均增量；σy=σx-(σ1-σ2)cos2θ。",
+      "interpretation": "等倾角θ给出主应力方向；条纹级数N随位置变化给出主应力差；由边缘零应力起点沿x积分剪应力差得到σx，再与主应力差联立得σy。应力集中处条纹密、τxy变化大，σx递推步长明显。",
+      "page": {
+        "id": "shear_difference",
+        "title": "二维剪应力差法主应力分布计算",
+        "unit_system": "SI",
+        "check_dimensions": true,
+        "fields": [
+          {
+            "id": "f0_input",
+            "label": "材料条纹值 f0",
+            "unit": "N/m",
+            "hint": "取本方法独立测量或课程给定的材料条纹值，不得引用其它页结果"
+          },
+          {
+            "id": "thickness_input",
+            "label": "模型厚度 d",
+            "unit": "mm",
+            "hint": "圆盘实测厚度，用于换算主应力差"
+          },
+          {
+            "id": "delta_y",
+            "label": "AB与CD两积分线间距 Δy",
+            "unit": "mm",
+            "hint": "两平行积分线AB、CD之间的距离"
+          },
+          {
+            "id": "sigma2_edge",
+            "label": "边缘原点次主应力 σ2",
+            "unit": "Pa",
+            "hint": "圆盘自由边缘主应力为零，作为积分起点条件，通常填0"
+          }
+        ],
+        "tables": [
+          {
+            "id": "shear_points",
+            "title": "沿x方向计算点的主应力差与剪应力",
+            "rows": 3,
+            "entry_mode": "groups",
+            "columns": [
+              {
+                "id": "point_no",
+                "label": "计算点编号 k",
+                "unit": "1",
+                "hint": "x=0边缘点为0，沿x正方向依次编号"
+              },
+              {
+                "id": "x_pos",
+                "label": "计算点x坐标",
+                "unit": "mm",
+                "hint": "由截图起点和步长换算的该点x坐标"
+              },
+              {
+                "id": "fringe_N",
+                "label": "条纹级数 N",
+                "unit": "1",
+                "hint": "由等差图波峰波谷提取并计算得到的该点级数"
+              },
+              {
+                "id": "isoclinic_theta",
+                "label": "等倾角 θ",
+                "unit": "deg",
+                "hint": "由15°、30°、45°、60°等倾线拟合得到的该点主应力方向角"
+              },
+              {
+                "id": "tau_AB",
+                "label": "AB线剪应力 τxyAB",
+                "unit": "Pa",
+                "hint": "该点上方AB积分线处由主应力差和等倾角计算的剪应力"
+              },
+              {
+                "id": "tau_CD",
+                "label": "CD线剪应力 τxyCD",
+                "unit": "Pa",
+                "hint": "该点下方CD积分线处由主应力差和等倾角计算的剪应力"
+              }
+            ],
+            "derived": [
+              {
+                "id": "sigma_diff",
+                "label": "主应力差 σ1-σ2",
+                "unit": "Pa",
+                "expr": "fringe_N*f0_input/thickness_input"
+              },
+              {
+                "id": "tau_xy",
+                "label": "该点剪应力 τxy",
+                "unit": "Pa",
+                "expr": "sigma_diff*sin(2*isoclinic_theta)/2"
+              },
+              {
+                "id": "gradient",
+                "label": "AB、CD 间剪应力差商",
+                "unit": "Pa/m",
+                "expr": "(tau_AB-tau_CD)/delta_y"
+              },
+              {
+                "id": "sigma_x",
+                "label": "水平正应力",
+                "unit": "Pa",
+                "expr": "sigma2_edge*sin(first(isoclinic_theta))**2-cumulative_integral(x_pos,gradient)"
+              },
+              {
+                "id": "sigma_y",
+                "label": "竖向正应力",
+                "unit": "Pa",
+                "expr": "sigma_x-sigma_diff*cos(2*isoclinic_theta)"
+              }
+            ]
+          }
+        ],
+        "results": [
+          {
+            "id": "sigma_diff_max",
+            "label": "主应力差最大值",
+            "unit": "Pa",
+            "expr": "max(sigma_diff)",
+            "note": "式(5)及结果报告主应力差预览"
+          },
+          {
+            "id": "tau_xy_max",
+            "label": "剪应力绝对值最大值",
+            "unit": "Pa",
+            "expr": "max(abs(tau_xy))",
+            "note": "式(6)及结果报告剪切力预览"
+          },
+          {
+            "id": "sigma_x_max",
+            "label": "σx最大值",
+            "unit": "Pa",
+            "expr": "max(sigma_x)",
+            "note": "式(9)递推结果"
+          },
+          {
+            "id": "sigma_y_max",
+            "label": "σy最大值",
+            "unit": "Pa",
+            "expr": "max(sigma_y)",
+            "note": "式(10)结果"
+          },
+          {
+            "id": "sigma_x_range",
+            "label": "σx沿x方向变化范围",
+            "unit": "Pa",
+            "expr": "max(sigma_x)-min(sigma_x)",
+            "note": "检查积分递推是否合理"
+          }
+        ],
+        "plots": [
+          {
+            "title": "主应力差沿x方向分布",
+            "table": "shear_points",
+            "x": "x_pos",
+            "ys": [
+              "sigma_diff"
+            ],
+            "fit": "none"
+          },
+          {
+            "title": "剪应力沿x方向分布",
+            "table": "shear_points",
+            "x": "x_pos",
+            "ys": [
+              "tau_xy"
+            ],
+            "fit": "none"
+          },
+          {
+            "title": "水平正应力分布",
+            "table": "shear_points",
+            "x": "x_pos",
+            "ys": [
+              "sigma_x"
+            ],
+            "fit": "none"
+          },
+          {
+            "title": "竖向正应力分布",
+            "table": "shear_points",
+            "x": "x_pos",
+            "ys": [
+              "sigma_y"
+            ],
+            "fit": "none"
+          }
+        ],
+        "preset_links": {
+          "f0_input": "f0_mean"
+        }
+      }
+    }
+  ]
+}

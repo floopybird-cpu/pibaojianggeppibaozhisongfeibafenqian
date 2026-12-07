@@ -235,10 +235,12 @@ def index_source(store, sid):
     with store.transaction() as conn:
         if conn.execute("SELECT 1 FROM kb_page_meta WHERE source_id=? LIMIT 1",(sid,)).fetchone():
             return
-        src=conn.execute("SELECT kind,original FROM sources WHERE id=?",(sid,)).fetchone()
+        src=conn.execute("SELECT kind,original,metadata FROM sources WHERE id=?",(sid,)).fetchone()
         if not src:
             raise ValueError("资料不存在")
         sections={}
+        if json.loads(src["metadata"]).get("course_original") and not (store.authority/src["original"]).is_file():
+            return
         if src["kind"]=="pdf":
             import pymupdf
             with pymupdf.open(store.asset_path(src["original"])) as document:

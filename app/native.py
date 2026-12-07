@@ -15,7 +15,7 @@ from .native_home import build_home, home_styles, small_button
 
 
 STYLE="""
-QWidget {font-family:'Microsoft YaHei UI','Segoe UI';font-size:13px;color:#294136;background:#f6f8f2;}
+QWidget {font-family:'Microsoft YaHei UI','Microsoft YaHei','Noto Sans CJK SC','SimSun','Segoe UI';font-size:13px;color:#294136;background:#f6f8f2;}
 QMainWindow,QDialog {background:#f6f8f2;}
 QLabel {background:transparent;line-height:1.7;}
 QLabel[role='h1'] {font-size:27px;font-weight:650;color:#244333;}
@@ -848,6 +848,8 @@ class MainWindow(W.QMainWindow):
 
 def run_native(app,smoke=None):
     qt=W.QApplication.instance() or W.QApplication([]);qt.setApplicationName("物理实验助手");qt.setOrganizationName("PhysicsHarness");qt.setStyle("Fusion");qt.setStyleSheet(STYLE)
+    from .math_fonts import configure_ui_font
+    configure_ui_font()
     window=MainWindow(app);window.show()
     if smoke:
         def finish():

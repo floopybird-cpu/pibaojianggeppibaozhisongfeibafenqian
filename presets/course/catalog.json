@@ -1,0 +1,11 @@
+{
+  "format": 2,
+  "courses": [
+    "thermal.json",
+    "rlc.json",
+    "wireless.json",
+    "optics.json",
+    "dispersion.json",
+    "mechanics.json"
+  ]
+}

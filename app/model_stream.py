@@ -4,6 +4,8 @@ import copy
 import json
 import re
 
+from .model_content import argument_text, content_channels, merge_reasoning_details
+
 
 class StreamInterrupted(RuntimeError):
     """A reply that broke off in transit. Nothing from it has been executed, so
@@ -84,7 +86,7 @@ class ChatChoice:
             if matching:index=matching[0]
         if type(index) is not int or index<0:raise ValueError('模型工具分片缺少有效索引')
         saved=self.calls.setdefault(index,{'id':'','type':'function','name':[],'arguments':[]})
-        kind=value.get('type','function')
+        kind=value.get('type') or 'function'
         if kind!='function':raise ValueError('模型流含未支持的工具类型：'+str(kind))
         identifier=value.get('id')
         if identifier:
@@ -92,34 +94,36 @@ class ChatChoice:
             saved['id']=identifier
         function=value.get('function') or {}
         if not isinstance(function,dict):raise ValueError('模型函数分片结构无效')
+        for meta in ('thought_signature','provider_specific_fields','extra_content'):
+            if value.get(meta) is not None:saved.setdefault('metadata',{})[meta]=copy.deepcopy(value[meta])
         for key in value:
-            if key not in ('index','id','type','function') and value[key] not in (None,'',[],{}):
+            if key not in ('index','id','type','function','thought_signature','provider_specific_fields','extra_content') and value[key] not in (None,'',[],{}):
                 raise ValueError('模型工具分片含未支持字段：'+key)
         for key in function:
             if key not in ('name','arguments') and function[key] not in (None,'',[],{}):
                 raise ValueError('模型函数分片含未支持字段：'+key)
         for key in ('name','arguments'):
             if key not in function or function[key] is None:continue
-            text=_text(function[key],key)
-            if snapshot:saved[key]=[_snapshot(''.join(saved[key]),text,key,key=='arguments')]
+            text=argument_text(function[key]) if key=='arguments' else _text(function[key],key)
+            if snapshot or isinstance(function[key],dict):saved[key]=[_snapshot(''.join(saved[key]),text,key,key=='arguments')]
             elif key=='name' and saved[key]==[text]:continue
             else:saved[key].append(text)
 
     def update(self,choice,state):
         delta=choice.get('delta') or {}
         if not isinstance(delta,dict):raise ValueError('模型流 delta 结构无效')
-        # Compatible providers may stream the thinking summary as `reasoning`
-        # instead of `reasoning_content`; it is the same channel, not a payload
-        # this client cannot account for.
-        if delta.get('reasoning') not in (None,'',[],{}):
-            delta=dict(delta)
-            if not delta.get('reasoning_content'):delta['reasoning_content']=delta['reasoning']
-            delta.pop('reasoning',None)
-            choice=dict(choice);choice['delta']=delta
+        delta=content_channels(delta)
         if self.finish is not None and any(v not in (None,'',[],{}) for v in delta.values()):
             raise ValueError('模型流在此选项结束后仍追加内容')
-        known={'role','content','reasoning_content','tool_calls','refusal'}
+        known={'role','content','reasoning_content','tool_calls','refusal','reasoning_details','annotations'}
+        if delta.get('reasoning_details'):
+            self.snapshot_extra['reasoning_details']=merge_reasoning_details(self.snapshot_extra.get('reasoning_details',[]),delta['reasoning_details'],False)
+        if delta.get('annotations'):self.snapshot_extra.setdefault('annotations',[]).extend(delta['annotations'])
         for key,value in delta.items():
+            if key in ('provider_specific_fields','extra_content','thought_signature','reasoning_signature','metadata'):
+                if value is not None:
+                    self.snapshot_extra[key] = copy.deepcopy(value)
+                continue
             if key not in known and value not in (None,'',[],{}):
                 state.setdefault('unsupported_payloads',[]).append('choices.delta.'+key)
                 raise ValueError('模型流含未支持的内容字段：'+key)
@@ -131,11 +135,9 @@ class ChatChoice:
             state['message_snapshots']=state.get('message_snapshots',0)+1
             message=choice['message']
             if not isinstance(message,dict):raise ValueError('模型完整消息结构无效')
-            if message.get('reasoning') not in (None,'',[],{}):
-                message=dict(message)
-                if not message.get('reasoning_content'):message['reasoning_content']=message['reasoning']
-                message.pop('reasoning',None)
-                choice=dict(choice);choice['message']=message
+            message=content_channels(message)
+            for key in ('reasoning_details','annotations'):
+                if message.get(key):self.snapshot_extra[key]=copy.deepcopy(message[key])
             for key,parts in (('content',self.text),('reasoning_content',self.reasoning),('refusal',self.refusal)):
                 if message.get(key) is not None:parts[:]=[_snapshot(''.join(parts),_text(message[key],key),key)]
             if message.get('role'):self.role=message['role']
@@ -157,7 +159,7 @@ class ChatChoice:
     def result(self):
         message={**self.snapshot_extra,'role':self.role,'content':''.join(self.text),'reasoning_content':''.join(self.reasoning)}
         if self.refusal:message['refusal']=''.join(self.refusal)
-        if self.calls:message['tool_calls']=[{'id':v['id'],'type':v['type'],'function':{'name':''.join(v['name']),'arguments':''.join(v['arguments'])}}
+        if self.calls:message['tool_calls']=[{**v.get('metadata',{}),'id':v['id'],'type':v['type'],'function':{'name':''.join(v['name']),'arguments':''.join(v['arguments'])}}
                                            for _,v in sorted(self.calls.items())]
         return {**self.extra,'index':self.index,'message':message,'finish_reason':self.finish}
 
@@ -196,7 +198,7 @@ def consume_sse(response,protocol,progress,partial):
                 if type(index) is not int or index<0:raise ValueError('模型选项缺少有效索引')
                 current=choices.setdefault(index,ChatChoice(index));current.update(choice,state)
                 delta=choice.get('delta') or {};message=choice.get('message') or {}
-                if delta.get('reasoning_content'):progress('模型正在思考')
+                if any(delta.get(k) for k in ('reasoning_content','reasoning','reasoning_details','thinking')):progress('模型正在思考')
                 if delta.get('content') or message.get('content'):progress('模型正在撰写回复')
                 if delta.get('tool_calls') or message.get('tool_calls'):progress('模型正在准备操作')
         if protocol=='responses':

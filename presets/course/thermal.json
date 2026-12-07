@@ -1,0 +1,791 @@
+{
+  "id": "thermal",
+  "title": "热导与热电",
+  "goal": "按照课程讲义记录热导与热电的实验现象、处理测量数据并核对结果。",
+  "methods": [
+    {
+      "purpose": "用万用表测加热膜电阻并结合加热电压，按准稳态法求导热系数与比热",
+      "concept": "准稳态条件 F0=k t/L^2>0.5 时，ΔT=Jc L/(2λ) 得 λ=Jc L/(2ΔT)；c=Jc/(ρ L dT/dt)；Jc=U^2/(2 S r)，r=(R前+R后)/2；样品横向尺寸≥厚度6倍近似一维",
+      "interpretation": "加热面与中心面温度曲线平行后进入准稳态，温差恒定，温升速率取中心面线性段斜率；用该段平均温差求λ，用该斜率求c",
+      "page": {
+        "id": "resistance",
+        "title": "电阻测量法（准稳态）",
+        "unit_system": "SI",
+        "check_dimensions": true,
+        "fields": [
+          {
+            "id": "ubefore",
+            "label": "实验前加热电压",
+            "unit": "V",
+            "hint": "万用表直流电压档，加热回路闭合稳定后读取"
+          },
+          {
+            "id": "uafter",
+            "label": "实验后加热电压",
+            "unit": "V",
+            "hint": "实验结束断开加热前读取；与实验前取平均"
+          },
+          {
+            "id": "rbefore",
+            "label": "实验前加热膜电阻",
+            "unit": "ohm",
+            "hint": "万用表电阻档，单个加热膜两端"
+          },
+          {
+            "id": "rafter",
+            "label": "实验后加热膜电阻",
+            "unit": "ohm",
+            "hint": "万用表电阻档，单个加热膜两端"
+          },
+          {
+            "id": "side",
+            "label": "样品边长",
+            "unit": "m",
+            "hint": "讲义给出 100 mm，按约定录入"
+          },
+          {
+            "id": "thickness",
+            "label": "单块样品厚度",
+            "unit": "m",
+            "hint": "讲义给出 10 mm，按约定录入"
+          },
+          {
+            "id": "density",
+            "label": "有机玻璃密度",
+            "unit": "kg/m^3",
+            "hint": "讲义给出 1006.9 kg/m^3，按约定录入"
+          },
+          {
+            "id": "fit_lo",
+            "label": "准稳态段起点",
+            "unit": "s",
+            "hint": "由温差平台和温升曲线确定"
+          },
+          {
+            "id": "fit_hi",
+            "label": "准稳态段终点",
+            "unit": "s",
+            "hint": "与起点使用同一时间轴"
+          }
+        ],
+        "tables": [
+          {
+            "id": "time_series",
+            "title": "准稳态温度-时间记录表",
+            "rows": 3,
+            "entry_mode": "samples",
+            "columns": [
+              {
+                "id": "t",
+                "label": "时间",
+                "unit": "s",
+                "hint": "从开始加热起计时，程序每秒采样一次，按准稳态段录入"
+              },
+              {
+                "id": "tcenter",
+                "label": "中心面温度",
+                "unit": "degC",
+                "hint": "热电偶中心面热端读数"
+              },
+              {
+                "id": "theat",
+                "label": "加热面温度",
+                "unit": "degC",
+                "hint": "热电偶加热面热端读数"
+              }
+            ],
+            "derived": [
+              {
+                "id": "deltaT",
+                "label": "两面温差",
+                "unit": "K",
+                "expr": "theat-tcenter"
+              }
+            ],
+            "selection": {
+              "column": "t",
+              "min": "fit_lo",
+              "max": "fit_hi"
+            }
+          }
+        ],
+        "results": [
+          {
+            "id": "r",
+            "label": "加热膜平均电阻",
+            "unit": "ohm",
+            "expr": "(rbefore+rafter)/2",
+            "note": "由前、后两次电阻取平均"
+          },
+          {
+            "id": "u",
+            "label": "加热平均电压",
+            "unit": "V",
+            "expr": "(ubefore+uafter)/2",
+            "note": "由前、后两次电压取平均"
+          },
+          {
+            "id": "area",
+            "label": "样品横截面积",
+            "unit": "m^2",
+            "expr": "side*side",
+            "note": "方形样品"
+          },
+          {
+            "id": "jc",
+            "label": "恒定向样品中心的热流密度",
+            "unit": "W/m^2",
+            "expr": "u**2/(2*area*r)",
+            "note": "电阻测量法式(17)"
+          },
+          {
+            "id": "slope_t",
+            "label": "准稳态中心面温升速率",
+            "unit": "K/s",
+            "expr": "slope(t,tcenter)",
+            "note": "取准稳态段中心面 T1~t 线性段",
+            "symbol": "b"
+          },
+          {
+            "id": "meandelta",
+            "label": "准稳态平均温差",
+            "unit": "K",
+            "expr": "mean(deltaT)",
+            "note": "取准稳态段温差平均"
+          },
+          {
+            "id": "conductivity",
+            "label": "导热系数",
+            "unit": "W/(m*K)",
+            "expr": "jc*thickness/(2*meandelta)",
+            "note": "式(14)，F0>0.5"
+          },
+          {
+            "id": "c",
+            "label": "比热",
+            "unit": "J/(kg*K)",
+            "expr": "jc/(density*thickness*slope_t)",
+            "note": "式(16)，准稳态中心面斜率"
+          }
+        ],
+        "plots": [
+          {
+            "title": "中心面温度-时间曲线",
+            "table": "time_series",
+            "x": "t",
+            "ys": [
+              "tcenter"
+            ],
+            "fit": "linear"
+          },
+          {
+            "title": "加热面温度-时间曲线",
+            "table": "time_series",
+            "x": "t",
+            "ys": [
+              "theat"
+            ],
+            "fit": "linear"
+          },
+          {
+            "title": "两面温差-时间曲线",
+            "table": "time_series",
+            "x": "t",
+            "ys": [
+              "deltaT"
+            ],
+            "fit": "none"
+          }
+        ]
+      }
+    },
+    {
+      "purpose": "用恒流源电流与万用表加热电压按准稳态法求导热系数与比热",
+      "concept": "Jc=I V/(4 S)；λ=Jc L/(2ΔT)；c=Jc/(ρ L dT/dt)；两加热膜并联，热量向两侧样品均分",
+      "interpretation": "准稳态段两温度曲线平行，温差取平均；中心面温升速率取线性拟合斜率；恒流源读取的电流与万用表测得电压共同决定热流密度",
+      "page": {
+        "id": "constant_current",
+        "title": "恒流源测量法（准稳态）",
+        "unit_system": "SI",
+        "check_dimensions": true,
+        "fields": [
+          {
+            "id": "current",
+            "label": "恒流源电流",
+            "unit": "A",
+            "hint": "直流电源恒流状态直接读取"
+          },
+          {
+            "id": "vbefore",
+            "label": "实验前加热电压",
+            "unit": "V",
+            "hint": "万用表直流电压档测加热膜两端"
+          },
+          {
+            "id": "vafter",
+            "label": "实验后加热电压",
+            "unit": "V",
+            "hint": "实验结束前读取；与实验前取平均"
+          },
+          {
+            "id": "side",
+            "label": "样品边长",
+            "unit": "m",
+            "hint": "讲义给出 100 mm，按约定录入"
+          },
+          {
+            "id": "thickness",
+            "label": "单块样品厚度",
+            "unit": "m",
+            "hint": "讲义给出 10 mm，按约定录入"
+          },
+          {
+            "id": "density",
+            "label": "有机玻璃密度",
+            "unit": "kg/m^3",
+            "hint": "讲义给出 1006.9 kg/m^3，按约定录入"
+          },
+          {
+            "id": "fit_lo",
+            "label": "准稳态段起点",
+            "unit": "s",
+            "hint": "由温差平台和温升曲线确定"
+          },
+          {
+            "id": "fit_hi",
+            "label": "准稳态段终点",
+            "unit": "s",
+            "hint": "与起点使用同一时间轴"
+          }
+        ],
+        "tables": [
+          {
+            "id": "cc_series",
+            "title": "恒流源准稳态温度-时间记录表",
+            "rows": 3,
+            "entry_mode": "samples",
+            "columns": [
+              {
+                "id": "t",
+                "label": "时间",
+                "unit": "s",
+                "hint": "从开始加热起计时，按准稳态段录入"
+              },
+              {
+                "id": "tcenter",
+                "label": "中心面温度",
+                "unit": "degC",
+                "hint": "热电偶中心面热端读数"
+              },
+              {
+                "id": "theat",
+                "label": "加热面温度",
+                "unit": "degC",
+                "hint": "热电偶加热面热端读数"
+              }
+            ],
+            "derived": [
+              {
+                "id": "deltaT",
+                "label": "两面温差",
+                "unit": "K",
+                "expr": "theat-tcenter"
+              }
+            ],
+            "selection": {
+              "column": "t",
+              "min": "fit_lo",
+              "max": "fit_hi"
+            }
+          }
+        ],
+        "results": [
+          {
+            "id": "v",
+            "label": "加热平均电压",
+            "unit": "V",
+            "expr": "(vbefore+vafter)/2",
+            "note": "前后两次电压取平均"
+          },
+          {
+            "id": "area",
+            "label": "样品横截面积",
+            "unit": "m^2",
+            "expr": "side*side",
+            "note": "方形样品"
+          },
+          {
+            "id": "jc",
+            "label": "恒定向样品中心的热流密度",
+            "unit": "W/m^2",
+            "expr": "current*v/(4*area)",
+            "note": "恒流源法式(18)"
+          },
+          {
+            "id": "slope_t",
+            "label": "准稳态中心面温升速率",
+            "unit": "K/s",
+            "expr": "slope(t,tcenter)",
+            "note": "取准稳态段中心面 T1~t 线性段",
+            "symbol": "b"
+          },
+          {
+            "id": "meandelta",
+            "label": "准稳态平均温差",
+            "unit": "K",
+            "expr": "mean(deltaT)",
+            "note": "取准稳态段温差平均"
+          },
+          {
+            "id": "conductivity",
+            "label": "导热系数",
+            "unit": "W/(m*K)",
+            "expr": "jc*thickness/(2*meandelta)",
+            "note": "式(14)"
+          },
+          {
+            "id": "c",
+            "label": "比热",
+            "unit": "J/(kg*K)",
+            "expr": "jc/(density*thickness*slope_t)",
+            "note": "式(16)"
+          }
+        ],
+        "plots": [
+          {
+            "title": "中心面温度-时间曲线",
+            "table": "cc_series",
+            "x": "t",
+            "ys": [
+              "tcenter"
+            ],
+            "fit": "linear"
+          },
+          {
+            "title": "加热面温度-时间曲线",
+            "table": "cc_series",
+            "x": "t",
+            "ys": [
+              "theat"
+            ],
+            "fit": "linear"
+          },
+          {
+            "title": "两面温差-时间曲线",
+            "table": "cc_series",
+            "x": "t",
+            "ys": [
+              "deltaT"
+            ],
+            "fit": "none"
+          }
+        ]
+      }
+    },
+    {
+      "purpose": "按讲义第4页实验内容，用冷却速率法在稳态条件下测量亚克力/黑橡胶（样品U）的导热系数。",
+      "concept": "稳态时加热盘A通过样品U的传热速率等于散热盘B的散热速率；一维傅里叶导热定律给出 ΔQ/Δt = λ(πd_U²/4)(T₁−T₂)/h_U；B盘自然冷却速率经面积修正后与传热速率相等，得 λ = c m (dT/dt)|_{T₂} (R+2h_B) (2h_U) / [(R+h_B)(T₁−T₂)πd_U²]。适用条件：样品侧面积远小于盘面积、仅纵向传热、系统达稳态、冷却曲线在T₂附近取稳定段。",
+      "interpretation": "稳态时T₁、T₂基本不变表示样品内温度分布稳定，热流连续；由B盘在T₂附近的冷却斜率可得B盘向空气的散热速率，经面积修正（扣除稳态时被样品覆盖的B盘上表面）后等于通过样品的热流量；代回傅里叶定律即得样品导热系数。",
+      "page": {
+        "id": "steady_state",
+        "title": "稳态法测量不良导体的导热系数",
+        "unit_system": "SI",
+        "check_dimensions": true,
+        "fields": [
+          {
+            "id": "sample_name",
+            "label": "样品名称",
+            "unit": "文字",
+            "hint": "按讲义填亚克力、黑橡胶或白橡胶",
+            "type": "text"
+          },
+          {
+            "id": "room_temp",
+            "label": "室温",
+            "unit": "degC",
+            "hint": "实验前实验室温度计读数"
+          },
+          {
+            "id": "c_copper",
+            "label": "紫铜比热容",
+            "unit": "J/(kg*K)",
+            "hint": "讲义给出 c = 385 J/(kg*K)，作为可录入标定量"
+          },
+          {
+            "id": "m_copper",
+            "label": "散热铜盘B质量",
+            "unit": "g",
+            "hint": "电子天平称量值"
+          },
+          {
+            "id": "T1",
+            "label": "稳态加热盘A温度",
+            "unit": "degC",
+            "hint": "10 min以上基本不变时的温度示值"
+          },
+          {
+            "id": "T2",
+            "label": "稳态散热盘B温度",
+            "unit": "degC",
+            "hint": "10 min以上基本不变时的温度示值"
+          },
+          {
+            "id": "fit_lo",
+            "label": "冷却拟合起点",
+            "unit": "s",
+            "hint": "选择散热盘温度经过稳态 T₂ 附近的起点"
+          },
+          {
+            "id": "fit_hi",
+            "label": "冷却拟合终点",
+            "unit": "s",
+            "hint": "与起点取同一小段冷却曲线"
+          }
+        ],
+        "tables": [
+          {
+            "id": "dimension_measurements",
+            "title": "样品与散热盘几何尺寸测量表",
+            "rows": 3,
+            "entry_mode": "groups",
+            "columns": [
+              {
+                "id": "h_U",
+                "label": "样品厚度h_U",
+                "unit": "mm",
+                "hint": "游标卡尺测量样品厚度"
+              },
+              {
+                "id": "d_U",
+                "label": "样品直径d_U",
+                "unit": "mm",
+                "hint": "游标卡尺在互相垂直方向各测一次"
+              },
+              {
+                "id": "h_B",
+                "label": "散热盘B厚度h_B",
+                "unit": "mm",
+                "hint": "游标卡尺测量紫铜盘B厚度"
+              },
+              {
+                "id": "d_B",
+                "label": "散热盘B直径d_B",
+                "unit": "mm",
+                "hint": "游标卡尺在互相垂直方向各测一次"
+              }
+            ],
+            "derived": [
+              {
+                "id": "R_B",
+                "label": "散热盘B半径R_B",
+                "unit": "m",
+                "expr": "d_B/2"
+              }
+            ]
+          },
+          {
+            "id": "cooling_curve",
+            "title": "散热盘B冷却曲线数据表",
+            "rows": 3,
+            "entry_mode": "samples",
+            "columns": [
+              {
+                "id": "t",
+                "label": "冷却时间t",
+                "unit": "s",
+                "hint": "计算机自动记录的时间，默认采样间隔1 s；扣去开始冷却时刻可使t从0开始"
+              },
+              {
+                "id": "temp",
+                "label": "散热盘B温度T",
+                "unit": "degC",
+                "hint": "冷却过程中温度传感器实时读数；仅填入T₂附近线性较好的一段或全部冷却数据"
+              }
+            ],
+            "derived": [],
+            "selection": {
+              "column": "t",
+              "min": "fit_lo",
+              "max": "fit_hi"
+            }
+          }
+        ],
+        "results": [
+          {
+            "id": "cooling_rate",
+            "label": "T₂ 附近冷却速率",
+            "unit": "K/s",
+            "expr": "-slope(t,temp)",
+            "note": "局部线性拟合，以降温速率的正值表示"
+          },
+          {
+            "id": "radius",
+            "label": "散热盘平均半径",
+            "unit": "mm",
+            "expr": "mean(d_B)/2",
+            "note": "直径重复测量"
+          },
+          {
+            "id": "surface_ratio",
+            "label": "有效散热面积比",
+            "unit": "1",
+            "expr": "(radius+2*mean(h_B))/(2*(radius+mean(h_B)))",
+            "note": "样品覆盖散热盘上表面"
+          },
+          {
+            "id": "heat_flow",
+            "label": "稳态传热功率",
+            "unit": "W",
+            "expr": "m_copper*c_copper*cooling_rate*surface_ratio",
+            "note": "采用散热盘热容和面积修正"
+          },
+          {
+            "id": "conductivity",
+            "label": "样品导热系数",
+            "unit": "W/(m*K)",
+            "expr": "4*heat_flow*mean(h_U)/(pi*mean(d_U)**2*(T1-T2))",
+            "note": "样品截面积按样品直径计算"
+          }
+        ],
+        "plots": [
+          {
+            "title": "散热盘局部冷却曲线",
+            "table": "cooling_curve",
+            "x": "t",
+            "ys": [
+              "temp"
+            ],
+            "fit": "linear"
+          }
+        ]
+      }
+    },
+    {
+      "purpose": "观察热电现象（蜡烛加热热电堆点亮LED）与半导体制冷现象（通电使水结冰），并尝试电流反接体验加热。",
+      "concept": "塞贝克效应：a=ΔV/ΔT；帕尔帖效应：单位时间接触点吸/放热与电流成正比，电流反向则吸放热反转。N、P型半导体组成热电偶，电流N→P吸热（冷端），P→N放热（热端）。",
+      "interpretation": "蜡烛加热温差发电片，LED发光说明温差转化为电势；制冷片通电后冷端降温直至水结冰，说明帕尔帖吸热；电流反接后冷热端互换，验证帕尔帖效应与电流方向有关。",
+      "page": {
+        "id": "seebeck_peltier",
+        "title": "塞贝克效应与帕尔帖效应定性观察",
+        "unit_system": "SI",
+        "check_dimensions": true,
+        "fields": [
+          {
+            "id": "led_state",
+            "label": "蜡烛加热时LED是否发光",
+            "unit": "文字",
+            "hint": "记录“发光/不发光”及亮度变化",
+            "type": "text"
+          },
+          {
+            "id": "freeze_state",
+            "label": "通电制冷杯内水是否结冰",
+            "unit": "文字",
+            "hint": "记录“结冰/未结冰”及结冰时间感观",
+            "type": "text"
+          },
+          {
+            "id": "reverse_heating",
+            "label": "电流反接后杯底是否变热",
+            "unit": "文字",
+            "hint": "记录“变热/无变化”及手感描述（勿直接触摸，可隔纸感受）",
+            "type": "text"
+          }
+        ],
+        "tables": [],
+        "results": [],
+        "plots": []
+      }
+    },
+    {
+      "purpose": "利用示波器长时间测量CH1（采样电阻电压，测电流）和CH2（制冷片电压），记录水温，计算制冷片所做总功与制冷效率。",
+      "concept": "采样电阻上的电压决定电流 I=U₁/R。按被动符号约定校正 CH2 后，瞬时电功率 P=IU₂，电功为采样间隔内 PΔt 的和。液态水移出的显热为 Q=cρV(Tᵢ−T_f)。",
+      "interpretation": "同一制冷时段内，将液态水移出的显热与制冷片输入电功相除，得到该时段的显热制冷系数。结冰过程需要另计相变潜热。",
+      "page": {
+        "id": "tec_cooling",
+        "title": "半导体制冷电功、电功率与制冷效率测量",
+        "unit_system": "SI",
+        "check_dimensions": true,
+        "fields": [
+          {
+            "id": "volume_V",
+            "label": "水的体积V",
+            "unit": "mL",
+            "hint": "按量杯刻度直接录入，例如量取 200 mL 就填 200。",
+            "symbol": "V"
+          },
+          {
+            "id": "T_i",
+            "label": "制冷前水温Ti",
+            "unit": "degC",
+            "hint": "温度计读数",
+            "symbol": "T_i"
+          },
+          {
+            "id": "T_f",
+            "label": "制冷结束时水温Tf",
+            "unit": "degC",
+            "hint": "示波器扫描结束时同步记录",
+            "symbol": "T_f"
+          },
+          {
+            "id": "R_s",
+            "label": "采样电阻",
+            "unit": "Ω",
+            "hint": "采用讲义指定的电阻。若实际接入了另一阻值，可在这里修改。",
+            "symbol": "R_s",
+            "preset_value": 0.05
+          },
+          {
+            "id": "delta_t",
+            "label": "采样间隔",
+            "unit": "s",
+            "hint": "讲义采用 0.1 s。示波器设置有调整时，按记录文件填写。",
+            "symbol": "\\Delta t",
+            "preset_value": 0.1
+          },
+          {
+            "id": "ch2_sign",
+            "label": "CH2 相对被动电压方向的符号",
+            "unit": "1",
+            "hint": "同向填 1，反向填 −1；保留示波器原始带符号电压",
+            "symbol": "s_2"
+          },
+          {
+            "id": "c_water",
+            "label": "水的比热容",
+            "unit": "J/(kg*K)",
+            "symbol": "c",
+            "hint": "采用讲义给定的液态水比热容。",
+            "preset_value": 4200
+          },
+          {
+            "id": "rho_water",
+            "label": "水的密度",
+            "unit": "kg/m**3",
+            "symbol": "ρ",
+            "hint": "采用讲义给定的液态水密度。",
+            "preset_value": 1000
+          }
+        ],
+        "tables": [
+          {
+            "id": "oscilloscope_data",
+            "title": "示波器长时间采样数据（CH1采样电阻电压、CH2制冷片电压）",
+            "rows": 3,
+            "entry_mode": "samples",
+            "columns": [
+              {
+                "id": "time",
+                "label": "时间t",
+                "unit": "s",
+                "hint": "示波器CSV文件时间列，按序录入",
+                "symbol": "t"
+              },
+              {
+                "id": "v_ch1",
+                "label": "CH1采样电阻电压V_CH1",
+                "unit": "V",
+                "hint": "原样录入带符号电压；令 CH1 的正端对应采样电阻的电流流入端。",
+                "symbol": "U_1"
+              },
+              {
+                "id": "v_ch2",
+                "label": "CH2制冷片电压V_CH2",
+                "unit": "V",
+                "hint": "按示波器导出文件原样录入；极性用“方向的符号”字段指定。",
+                "symbol": "U_2"
+              }
+            ],
+            "derived": [
+              {
+                "id": "current",
+                "label": "制冷片电流I",
+                "unit": "A",
+                "expr": "v_ch1/R_s",
+                "symbol": "I"
+              },
+              {
+                "id": "power",
+                "label": "瞬时电功率P",
+                "unit": "W",
+                "expr": "current*ch2_sign*v_ch2",
+                "symbol": "P"
+              },
+              {
+                "id": "power_time",
+                "label": "功率对时间积分元P·Δt",
+                "unit": "J",
+                "expr": "power*delta_t",
+                "symbol": "\\Delta W"
+              }
+            ]
+          }
+        ],
+        "results": [
+          {
+            "id": "W_total",
+            "label": "制冷片输入电功",
+            "unit": "J",
+            "expr": "sum(power_time)",
+            "note": "讲义第6页，W=ΣI·V_CH2·Δt",
+            "symbol": "W"
+          },
+          {
+            "id": "Q_absorb",
+            "label": "从液态水移出的显热",
+            "unit": "J",
+            "expr": "c_water*rho_water*volume_V*(T_i-T_f)",
+            "note": "液态水显热，降温时移出的热量取正；相变区需另计潜热。",
+            "symbol": "Q"
+          },
+          {
+            "id": "eta",
+            "label": "显热制冷系数",
+            "unit": "1",
+            "expr": "Q_absorb/W_total",
+            "note": "同一制冷时段从水移出的显热除以制冷片输入电功。",
+            "symbol": "η"
+          },
+          {
+            "id": "P_avg",
+            "label": "平均电功率P_avg",
+            "unit": "W",
+            "expr": "mean(power)",
+            "note": "由采样序列求平均瞬时功率",
+            "symbol": "\\overline{P}"
+          }
+        ],
+        "plots": [
+          {
+            "title": "CH1采样电阻电压随时间变化",
+            "table": "oscilloscope_data",
+            "x": "time",
+            "ys": [
+              "v_ch1"
+            ],
+            "fit": "none"
+          },
+          {
+            "title": "CH2制冷片电压随时间变化",
+            "table": "oscilloscope_data",
+            "x": "time",
+            "ys": [
+              "v_ch2"
+            ],
+            "fit": "none"
+          },
+          {
+            "title": "瞬时电功率随时间变化",
+            "table": "oscilloscope_data",
+            "x": "time",
+            "ys": [
+              "power"
+            ],
+            "fit": "none"
+          }
+        ]
+      }
+    }
+  ]
+}
