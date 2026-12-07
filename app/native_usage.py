@@ -26,12 +26,17 @@ class UsageDialog(W.QDialog):
         for i,record in enumerate(reversed(self.records)):
             usage=normalized_usage(record['usage']);time=datetime.fromisoformat(record['started']).astimezone().strftime('%m-%d %H:%M:%S')
             missing='不适用（按搜索计）' if record['purpose']=='search' else '未知'
+            status={'started':'进行中','returned':'已返回','rejected':'服务商拒绝','unknown':'返回不完整／用量待核对'}.get(record['status'],record['status'])
+            note = record.get('error') or record.get('request_id') or ''
+            if record.get('record_error'):
+                status += ' · 记录不可读'
+                note = '\n'.join(filter(None, (record['record_error'], note)))
             values=[time,{'model':'任务','context_summary':'历史接续整理','content_review':'文稿内容对照','search':'原生搜索'}.get(record['purpose'],record['purpose']),record['model']+' / '+str(record['thinking_depth']),
-                    {'started':'进行中','returned':'已返回','rejected':'服务商拒绝','unknown':'返回不完整／用量待核对'}.get(record['status'],record['status']),
+                    status,
                     f"{usage['input_tokens']:,}" if usage else missing,f"{usage['output_tokens']:,}" if usage else missing,f"{usage['cache_hit_tokens']:,}" if usage else missing,
-                    str(round(record['elapsed_ms']/1000,2)) if record['elapsed_ms'] is not None else '进行中']
+                    str(round(record['elapsed_ms']/1000,2)) if record['elapsed_ms'] is not None else ('进行中' if record['status']=='started' else '未知')]
             for j,value in enumerate(values):
-                item=W.QTableWidgetItem(value);item.setToolTip(record.get('error') or record.get('request_id') or '');self.table.setItem(i,j,item)
+                item=W.QTableWidgetItem(value);item.setToolTip(note);self.table.setItem(i,j,item)
 
     def export(self):
         path,_=W.QFileDialog.getSaveFileName(self,'导出完整用量记录','模型用量记录.json','JSON (*.json)')

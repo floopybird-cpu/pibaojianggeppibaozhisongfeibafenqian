@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import hashlib
+import re
 import threading
 import time
 from contextlib import contextmanager
@@ -46,6 +47,10 @@ def normalized_usage(raw):
             'reasoning_tokens':int(raw.get('completion_tokens_details',raw.get('output_tokens_details',{})).get('reasoning_tokens',0))}
 
 
+class UnreadableRecord(ValueError):
+    """A stored record could not be read or verified."""
+
+
 class SessionRuntime:
     def __init__(self,store):
         self.store=store
@@ -58,9 +63,19 @@ class SessionRuntime:
             conn.execute("UPDATE model_requests SET status='unknown',finished=?,phase='进程中断，用量待核对',error='请求开始后进程中断，没有取得完整服务商回执；不得按零计费' WHERE status='started' AND (job_id IS NULL OR job_id IN (SELECT id FROM jobs WHERE status='interrupted'))",(now(),))
         # A killed process cannot run its finally block. Recover only requests
         # already marked interrupted, never a live writer from another task.
+        self._recovery_issues = {}
         for row in self.store.all("SELECT id,job_id,raw_response_blob FROM model_requests WHERE status='unknown' AND raw_response_blob IS NOT NULL"):
-            metadata=self.read_blob(row['raw_response_blob'])
-            if metadata.get('state')=='receiving':ResponseBody.recover(self,row,metadata)
+            try:
+                metadata = self._response_metadata(row['raw_response_blob'])
+            except UnreadableRecord:
+                continue  # The ledger checks the attachment when displaying this row.
+            if metadata['state'] == 'receiving':
+                try:
+                    ResponseBody.recover(self, row, metadata)
+                except UnreadableRecord as exc:
+                    self._recovery_issues[(row['id'], row['raw_response_blob'])] = str(exc)
+                except OSError:
+                    self._recovery_issues[(row['id'], row['raw_response_blob'])] = '记录不可读：中断响应的临时文件缺失或无法恢复'
 
     def blob(self,value):
         raw=canonical(value).encode('utf-8');identity=digest(raw)
@@ -77,11 +92,26 @@ class SessionRuntime:
         return identity
 
     def read_blob(self,identity):
-        import re
-        if not isinstance(identity,str) or not re.fullmatch('[a-f0-9]{64}',identity):raise ValueError('无效记录定位')
-        raw=(self.blobs/(identity+'.json')).read_bytes()
-        if digest(raw)!=identity:raise ValueError('完整记录校验失败')
-        return json.loads(raw)
+        if not isinstance(identity, str) or not re.fullmatch('[a-f0-9]{64}', identity):
+            raise UnreadableRecord('记录不可读：无效记录定位')
+        try:
+            raw = (self.blobs / (identity + '.json')).read_bytes()
+        except FileNotFoundError as exc:
+            raise UnreadableRecord('记录不可读：记录文件缺失') from exc
+        except OSError as exc:
+            raise UnreadableRecord('记录不可读：无法读取记录文件') from exc
+        if digest(raw) != identity:
+            raise UnreadableRecord('记录不可读：完整记录校验失败')
+        try:
+            return json.loads(raw)
+        except (ValueError, RecursionError) as exc:
+            raise UnreadableRecord('记录不可读：记录文件的 JSON 无效') from exc
+
+    def _response_metadata(self, identity):
+        metadata = self.read_blob(identity)
+        if not isinstance(metadata, dict) or not isinstance(metadata.get('state'), str):
+            raise UnreadableRecord('记录不可读：响应元数据缺少状态')
+        return metadata
 
     def response_body(self,request_id,job_id,protocol):
         return ResponseBody(self,request_id,job_id,protocol)
@@ -100,13 +130,18 @@ class SessionRuntime:
         self.store.execute('INSERT INTO runtime_checkpoints VALUES(?,?,?) ON CONFLICT(job_id) DO UPDATE SET state=excluded.state,updated=excluded.updated',
                            (job_id,canonical(state),now()))
 
+    def checkpoint_state(self, job_id):
+        row = self.store.one('SELECT state FROM runtime_checkpoints WHERE job_id=?', (job_id,))
+        return json.loads(row['state']) if row else None
+
     def load(self,job_id):
-        row=self.store.one('SELECT state FROM runtime_checkpoints WHERE job_id=?',(job_id,))
-        if not row:return None
-        state=json.loads(row['state'])
+        state = self.checkpoint_state(job_id)
+        if state is None:return None
         for i,m in enumerate(state.get('messages',[])):
             if '_image_event' in m:
                 raw=self.read_blob(m['_image_event'])
+                if not isinstance(raw, dict):
+                    raise UnreadableRecord('记录不可读：断点引用的消息格式无效')
                 state['messages'][i]={**raw,'_context_image_record':m['_image_event'],'_context_image_results':m.get('_context_image_results',[])}
         return state
 
@@ -212,6 +247,14 @@ class SessionRuntime:
         rows=self.store.all('SELECT id,job_id,purpose,model,thinking_depth,status,started,finished,elapsed_ms,phase,usage,error,request_id,raw_response_blob FROM model_requests'+criteria+' ORDER BY started',params)
         for row in rows:
             row['usage']=json.loads(row['usage']) if row['usage'] else None
+            if row['raw_response_blob']:
+                issue = self._recovery_issues.get((row['id'], row['raw_response_blob']))
+                try:
+                    self._response_metadata(row['raw_response_blob'])
+                except UnreadableRecord as exc:
+                    issue = str(exc)
+                if issue:
+                    row['record_error'] = issue
         return rows
 
 
@@ -241,9 +284,9 @@ class ResponseBody:
     @classmethod
     def recover(cls,runtime,row,metadata):
         expected=row['id']+'.response.partial'
-        if metadata.get('body_file')!=expected:return
+        if metadata.get('body_file') != expected:
+            raise UnreadableRecord('记录不可读：中断响应的临时文件名无效')
         path=runtime.blobs/expected
-        if not path.is_file():return
         record=cls.__new__(cls)
         record.runtime=runtime;record.request_id=row['id'];record.job_id=row['job_id']
         record.path=path;record.file=None;record.metadata=metadata

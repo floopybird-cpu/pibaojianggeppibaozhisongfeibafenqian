@@ -592,7 +592,7 @@ class MainWindow(W.QMainWindow):
                    str(j["payload"].get("activity","")).split(":")[0] in ("worksheet","worksheet_build")),None)
         has_lecture=any(sources[s]["kind"] not in ("csv","tsv","xlsx","dat","zip") for s in linked if s in sources)
         self.home_page=None
-        if task and task["status"] in ("failed","interrupted","cancelled") and self.app.agent.runtime.load(task["id"]):
+        if task and task["status"] in ("failed","interrupted","cancelled") and self.app.agent.runtime.checkpoint_state(task["id"]):
             self.resume_id=task["id"]
         if active and (not obj or task and task["id"]==active[0]["id"]):
             mode,title,note,caption="working","助手正在处理","正在处理当前请求…","处理中…"
@@ -830,7 +830,7 @@ class MainWindow(W.QMainWindow):
         dialog=W.QMessageBox(self);dialog.setWindowTitle('任务回执');dialog.setText(message)
         resume=None
         if job['status'] in ('interrupted','failed','cancelled') or (job['status']=='succeeded' and delivery_failed):
-            checkpoint=self.app.agent.runtime.load(job_id)
+            checkpoint=self.app.agent.runtime.checkpoint_state(job_id)
             if checkpoint:
                 caption='重新导出已保存的版本' if delivery_failed or checkpoint.get('publication') else '从已保存步骤接续'
                 resume=dialog.addButton(caption,W.QMessageBox.ActionRole)

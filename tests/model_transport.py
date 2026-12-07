@@ -14,7 +14,7 @@ from types import SimpleNamespace
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
 from app.model_stream import consume_sse
 from app.network import ModelClient
-from app.session_runtime import SessionRuntime
+from app.session_runtime import SessionRuntime, UnreadableRecord
 from app.storage import Store,now
 
 
@@ -374,6 +374,85 @@ class TransportTests(unittest.TestCase):
             meta=self.runtime.read_blob(row['raw_response_blob'])
             self.assertEqual(meta['byte_count'],0);self.assertEqual(meta['state'],'transport_interrupted')
         self.assertFalse(list(self.runtime.blobs.glob('*.partial')))
+
+    def test_database_only_backup_keeps_request_history_and_usage(self):
+        from contextlib import closing
+        import sqlite3
+
+        pending = self.runtime.request_start('job', 'fixture', Settings().read())
+        capture = self.runtime.response_body(pending, 'job', 'chat')
+        capture.file.close()
+        completed = self.runtime.request_start('job', 'fixture', Settings().read())
+        capture = self.runtime.response_body(completed, 'job', 'chat')
+        capture.finish('complete')
+        self.runtime.request_end(completed, 'returned', 1, response={'ok': True}, usage=USAGE,
+                                 request_id='provider-known')
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            authority = root / 'authority'
+            authority.mkdir()
+            with self.store.connect() as source, closing(sqlite3.connect(authority/'library.sqlite3')) as dest:
+                source.backup(dest)
+            restored = SessionRuntime(Store(root))
+            rows = {r['id']: r for r in restored.requests('job')}
+            self.assertEqual(set(rows), {pending, completed})
+            self.assertEqual(rows[pending]['status'], 'unknown')
+            self.assertIsNone(rows[pending]['usage'])
+            self.assertEqual(rows[completed]['status'], 'returned')
+            self.assertEqual(rows[completed]['usage'], USAGE)
+            self.assertEqual(rows[completed]['request_id'], 'provider-known')
+            for row in rows.values():
+                self.assertIn('记录不可读', row['record_error'])
+                with self.assertRaises(UnreadableRecord):
+                    restored.read_blob(row['raw_response_blob'])
+            self.assertEqual(restored.summary('job')['unknown_usage_requests'], 1)
+            self.assertEqual(restored.summary('job')['input_tokens'], 51)
+            self.assertEqual(list(restored.blobs.iterdir()), [])
+
+    def test_unreadable_receipts_do_not_block_the_next_recovery(self):
+        cases = {}
+        for reason in ('hash', 'json', 'metadata', 'partial', 'recoverable'):
+            request = self.runtime.request_start('job', 'fixture', Settings().read())
+            cases[reason] = request
+            capture = self.runtime.response_body(request, 'job', 'chat')
+            capture.write(b'original bytes')
+            capture.file.close()
+            if reason == 'hash':
+                ref = self.store.one('SELECT raw_response_blob FROM model_requests WHERE id=?',(request,))['raw_response_blob']
+                (self.runtime.blobs/(ref+'.json')).write_bytes(b'changed')
+            elif reason in ('json', 'metadata'):
+                raw = b'{' if reason == 'json' else b'[]'
+                ref = hashlib.sha256(raw).hexdigest()
+                (self.runtime.blobs/(ref+'.json')).write_bytes(raw)
+                self.store.execute('UPDATE model_requests SET raw_response_blob=? WHERE id=?',(ref,request))
+            elif reason == 'partial':
+                capture.path.unlink()
+        self.store.execute("UPDATE jobs SET status='interrupted' WHERE id='job'")
+        recovered = SessionRuntime(self.store)
+        rows = {r['id']: r for r in recovered.requests('job')}
+        for reason, request in cases.items():
+            with self.subTest(reason=reason):
+                self.assertEqual(rows[request]['status'], 'unknown')
+                if reason == 'recoverable':
+                    self.assertNotIn('record_error', rows[request])
+                    meta = recovered.read_blob(rows[request]['raw_response_blob'])
+                    self.assertEqual((recovered.blobs/meta['body_file']).read_bytes(), b'original bytes')
+                else:
+                    self.assertIn('记录不可读', rows[request]['record_error'])
+        partial = cases['partial']
+        (self.runtime.blobs/(partial+'.response.partial')).write_bytes(b'restored bytes')
+        restarted = SessionRuntime(self.store)
+        row = next(r for r in restarted.requests('job') if r['id'] == partial)
+        self.assertNotIn('record_error', row)
+        self.assertEqual(restarted.read_blob(row['raw_response_blob'])['state'], 'process_interrupted')
+
+    def test_showing_a_checkpoint_does_not_need_its_image_attachment(self):
+        image = self.runtime.blob({'role':'user','content':[]})
+        self.runtime.checkpoint('job', {'messages':[{'_context_image_record':image,'content':[]}]})
+        (self.runtime.blobs/(image+'.json')).unlink()
+        self.assertIsNotNone(self.runtime.checkpoint_state('job'))
+        with self.assertRaisesRegex(UnreadableRecord, '记录不可读'):
+            self.runtime.load('job')
 
     def test_process_interruption_recovery_hashes_existing_bytes_without_a_request(self):
         identity=self.runtime.request_start('job','fixture',Settings().read())

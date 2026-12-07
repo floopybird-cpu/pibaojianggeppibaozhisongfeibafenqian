@@ -1,8 +1,12 @@
 """Focused offline regressions for typed completions and restartable worksheet stages."""
 import json
+import sys
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 
 from app.model_stream import ChatChoice, consume_sse
 from app.tool_receipts import project_empty_extras, strict_declarations
@@ -87,7 +91,7 @@ class Compatibility(unittest.TestCase):
         from app.worksheet_output import formula
         from app.worksheet_presentation import equation_symbols, row_equation
         from app.worksheet_notation import fixed_quantities, constant_rows
-        root=Path(__file__).resolve().parents[1]/"presets/course"
+        root=ROOT/"presets/course"
         page=next(m["page"] for m in json.loads((root/"thermal.json").read_bytes())["methods"] if m["page"]["id"]=="tec_cooling")
         from app.course_presets import bind_course_parameters
         bind_course_parameters(page,{"pages":[1]},{1:"test-source"})
@@ -105,7 +109,7 @@ class Compatibility(unittest.TestCase):
         self.assertIn(r"\pi",formula("3141592653589793*x/1000000000000000"))
 
     def test_one_native_page_per_course_has_a_known_physics_result(self):
-        root=Path(__file__).resolve().parents[1]/"presets"/"course"
+        root=ROOT/"presets"/"course"
         catalog=json.loads((root/"catalog.json").read_text("utf8"))
         self.assertEqual(len(catalog["courses"]),6)
         courses={file:json.loads((root/file).read_text("utf8")) for file in catalog["courses"]}
@@ -128,3 +132,7 @@ class Compatibility(unittest.TestCase):
                                     "air_runs",[{"n_fr":10,"p_change":50000}]),1.0001)
         self.assertAlmostEqual(value("mechanics","f_vs_n","v_slope",{"L":0.5},
                                    "f_n_table",[{"N":1,"f":100},{"N":2,"f":200},{"N":3,"f":300}]),100)
+
+
+if __name__ == "__main__":
+    unittest.main()
