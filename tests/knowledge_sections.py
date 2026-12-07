@@ -10,6 +10,21 @@ from app.knowledge_index import focused_anchors
 
 
 class SectionTests(unittest.TestCase):
+    def test_registering_section_anchors_does_not_rasterize_pdf(self):
+        from types import SimpleNamespace
+        from app.formats import FormatGateway
+        files=[]
+        store=SimpleNamespace(anchor=lambda key:dict(id=key,source_id="book",page=4,metadata={}),
+                              one=lambda sql,key:{"image":"originals/book/page-4.png"},
+                              asset_path=lambda name:files.append(name) or Path(name))
+        gateway=object.__new__(FormatGateway);gateway.store=store
+        content={"sources":["anchor-example"]}
+        snapshot=gateway.snapshot(content,None,page_images=False)
+        self.assertEqual(snapshot.anchor("anchor-example")["page"],4)
+        self.assertEqual(files,[])
+        pictured=gateway.snapshot(content,None,page_images=True)
+        self.assertEqual(pictured.asset_path(files[0]),Path("originals/book/page-4.png"))
+
     def test_echoed_schema_preserves_provider_page_notes(self):
         from contextlib import nullcontext
         from types import SimpleNamespace

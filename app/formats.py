@@ -135,7 +135,7 @@ class FormatGateway:
             except (KeyError,IndexError,TypeError) as exc:raise ValueError("编辑路径或值无效："+pointer) from exc
         return content
 
-    def snapshot(self, content, experiment_id, *, source_issues=()):
+    def snapshot(self, content, experiment_id, *, source_issues=(), page_images=True):
         references, anchor_ids = {}, {}
         issues=list(source_issues)
         def walk(value,path=''):
@@ -193,7 +193,7 @@ class FormatGateway:
         for key in dict.fromkeys((a["source_id"],a["page"]) for a in anchors.values()):
             page=self.store.one("SELECT image FROM pages WHERE source_id=? AND number=?",key)
             pages[key]=page
-            if page and page["image"]:images[page["image"]]=self.store.asset_path(page["image"])
+            if page_images and page and page["image"]:images[page["image"]]=self.store.asset_path(page["image"])
         # Freeze only geometry for requested illustrations. Rendering receives
         # the same finite page/anchor snapshot, never a path to a course PDF.
         from .document_composition import all_blocks
@@ -260,7 +260,10 @@ class FormatGateway:
         if kind=='LearningDocument' and any(rule.get('check')=='composition' for step in program.definition['apply'] for rule in step.get('checks',[])):
             from .document_composition import missing_evidence
             source_issues=missing_evidence(content,program.schemas[kind])
-        snapshot=self.snapshot(content,experiment_id,source_issues=source_issues)
+        # Page anchors and their metadata suffice for text, workbenches and
+        # knowledge. Only the document renderer consumes the actual page images.
+        needs_images=any(step["op"]=="docx" for step in program.definition["build"])
+        snapshot=self.snapshot(content,experiment_id,source_issues=source_issues,page_images=needs_images)
         content=program.execute("apply",kind=kind,content=content,snapshot=snapshot,extra={"kind":kind,"runtime_environment":self.runtime_environment})
         sources=list(dict.fromkeys(content.get("sources",[])))
         identity = object_id or uid("obj")
