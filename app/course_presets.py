@@ -88,6 +88,9 @@ def _knowledge(app, batch, ids):
         from .section_library import publish_section
         source=store.one("SELECT id,name FROM sources WHERE id=?",(sid,))
         oid=publish_section(app,source,batch["section"],batch["note"],subject=batch["subject"])
+        if oid and batch.get("checked_annotations"):
+            from .knowledge_notes import install_checked_annotations
+            install_checked_annotations(store,oid,sid,batch["checked_annotations"])
         if oid and oid!=cached:_mark(store,key,oid)
         return oid
     if cached:return cached

@@ -46,7 +46,7 @@ def decoded_submission(text):
     for char in text:
         if in_string:
             if escaped:escaped=False
-            elif char=="\\\\":escaped=True
+            elif char=="\\":escaped=True
             elif char=='"':in_string=False
         elif char=='"':in_string=True
         elif char in "[{":stack.append("]" if char=="[" else "}")
@@ -78,7 +78,7 @@ class KnowledgeWorkflow:
                 reply,usage=self.app.agent.client.complete(conversation,tools=[tool],options=options)
             calls=reply.get("tool_calls") or []
             return calls[0]["function"]["arguments"] if calls else (reply.get("content") or "")
-        def parse(raw):
+        def parse_raw(raw):
             if isinstance(raw, dict):
                 return raw
             if not isinstance(raw, str):
@@ -86,6 +86,16 @@ class KnowledgeWorkflow:
             value=raw.strip()
             fence=re.fullmatch(r"`{3}(?:json)?\s*(.*?)\s*`{3}",value,re.I|re.S)
             if fence:value=fence.group(1)
+            if value.startswith("{") and '"properties"' in value:
+                # Some structured-output providers send a complete JSON schema,
+                # followed by a comma and the actual first field. The prefix is
+                # metadata; only strip it when its end is unambiguously decoded.
+                try:prefix,end=json.JSONDecoder().raw_decode(value)
+                except ValueError:prefix,end=None,0
+                if isinstance(prefix,dict) and prefix.get("type")=="object" and isinstance(prefix.get("properties"),dict):
+                    tail=value[end:].lstrip()
+                    if tail.startswith(",") and re.match(r'\s*"[^"]+"\s*:',tail[1:]):
+                        value="{"+tail[1:]
             try:parsed=decoded_submission(value)
             except (ValueError,TypeError):
                 # Some providers echo the tool schema before the actual payload.
@@ -108,12 +118,26 @@ class KnowledgeWorkflow:
             if step=="read_book_headings" and isinstance(parsed,list):
                 return {"headings":parsed}
             return parsed
+        def parse(raw):
+            value=parse_raw(raw)
+            if step not in ("take_textbook_page_notes","assemble_book_overview") or not isinstance(value,dict):
+                return value
+            data=value
+            for key in ("overview","note","notes"):
+                nested=value.get(key)
+                if isinstance(nested,list) and len(nested)==1:nested=nested[0]
+                if isinstance(nested,dict) and "knowledge" in nested:
+                    data=nested
+                    break
+            if step=="take_textbook_page_notes":
+                data={**data,"skipped":data.get("skipped",value.get("skipped",[]))}
+            return data
         hint=("上一条回复不是可解析的 "+step+" 结果。只输出一个符合给定 schema 的 JSON 对象，必须包含 "+
             "、".join(required)+"，不要解释，不要 Markdown 代码块。")
         raw=call(messages)
         parsed=parse(raw)
         if usable(parsed):return parsed
-        if step in ("locate_printed_contents", "read_book_headings", "read_book_section", "assemble_book_section"):
+        if step in ("check_section_boundary","take_textbook_page_notes","assemble_book_overview","locate_printed_contents","read_book_headings","read_book_section","assemble_book_section"):
             raise ValueError("本次教材阅读没有取得可解析的回执，已完成的小节可直接接续。")
         # A provider may answer in prose, hand back truncated arguments, or (with
         # page images attached) return an empty tool call. Re-ask, then re-ask

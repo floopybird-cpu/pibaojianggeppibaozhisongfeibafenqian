@@ -308,7 +308,10 @@ def browse(store,cards,category,query):
         group["kind"]="主题" if n==1 else "目录"
         if not group["summary"]:group["summary"]=f"{n} 个学习单元，共 {group['count']} 份知识材料"
     priority={"core":0,"detail":1,"overlap":2}
-    return sorted(groups.values(),key=lambda g:g["title"])+sorted(result,key=lambda c:(priority.get((c["topic"] or {}).get("role"),0),c["title"]))
+    def reading_order(card):
+        section=card.get("section") or {}
+        return (priority.get((card["topic"] or {}).get("role"),0),section.get("book",""),section.get("first",0),card["title"])
+    return sorted(groups.values(),key=lambda g:g["title"])+sorted(result,key=reading_order)
 
 
 def queue(workflow,sid):

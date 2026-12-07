@@ -10,6 +10,19 @@ from app.knowledge_index import focused_anchors
 
 
 class SectionTests(unittest.TestCase):
+    def test_echoed_schema_preserves_provider_page_notes(self):
+        from contextlib import nullcontext
+        from types import SimpleNamespace
+        from app.section_passages import PASSAGE
+        from app.knowledge_workflow import KnowledgeWorkflow
+        import json
+        value=dict(summary="本批记录了两页。",knowledge="测量方法及前提。",terms=["周期"],
+                   conditions=[],observable="周期",domain="物理",parts=[dict(heading="前提",explanation="量的定义。",pages=[1,2])],skipped=[])
+        reply=json.dumps(PASSAGE,ensure_ascii=False)+","+json.dumps(value,ensure_ascii=False)[1:]
+        client=SimpleNamespace(scope=lambda *args:nullcontext(),complete=lambda *args,**kwargs:({"content":reply},{}))
+        flow=KnowledgeWorkflow(SimpleNamespace(store=None,agent=SimpleNamespace(client=client,runtime=None)))
+        self.assertEqual(flow.ask(None,"take_textbook_page_notes",PASSAGE,"记录原页","给定页",{}),value)
+
     def test_read_windows_do_not_become_cards(self):
         cache={}; calls=[]
         unit={"chapter":"第四章","title":"§2 模型及其应用","first":3,"last":13}
@@ -19,18 +32,58 @@ class SectionTests(unittest.TestCase):
             note=dict(title="暂题",summary="关于模型及其边界。",terms=["词"],knowledge="结论依赖前提。",
                       conditions=["线性响应"],observable="响应",domain="自然科学",pages=ns,
                       parts=[dict(heading="推导",explanation="给出条件与解释。",pages=ns)])
-            return {"notes":[note],"skipped":[]} if isinstance(content,list) else note
+            return {**note,"skipped":[]} if isinstance(content,list) else note
         def receipt(k,fn):
             if k not in cache:cache[k]=fn()
             return cache[k]
         flow=SectionReader(ROOT/"formats"/"knowledge",{"sha":"fixed","name":"教材"},read,receipt,
                            lambda ns:[{"numbers":ns}])
         result=flow.read(unit)
-        self.assertEqual(calls,["read_book_section","read_book_section","assemble_book_section"])
+        self.assertEqual(calls,["take_textbook_page_notes","take_textbook_page_notes","assemble_book_overview"])
         self.assertEqual(result["note"]["title"],unit["title"])
         self.assertEqual(result["note"]["pages"],list(range(3,14)))
         self.assertEqual(flow.read(unit),result)
         self.assertEqual(len(calls),3)
+
+    def test_unread_prefix_is_recovered_and_overview_cannot_discard_it(self):
+        unit=dict(chapter="第二章",title="响应",first=1,last=3)
+        overview=dict(knowledge="连贯概述",terms=["响应"],conditions=[],domain="物理",summary="说明",observable="")
+        late={**overview,"parts":[dict(heading="结果",explanation="推导的结论。",pages=[3])],"pages":[1,2,3]}
+        old=[{"note":late,"skipped":[dict(page=n,reason="待后续读完后合并") for n in (1,2)]}]
+        requests=[]
+        def answer(name,schema,prompt,content):
+            requests.append(name)
+            if name=="assemble_book_overview":
+                return {**overview,"parts":[]}
+            self.assertEqual(content[-1]["numbers"],[1,2])
+            return {**overview,"parts":[dict(heading="前提",explanation="系统处于平衡附近。",pages=[1,2])],"skipped":[]}
+        reader=SectionReader(ROOT/"formats"/"knowledge",{"sha":"example","name":"教材"},answer,lambda _,f:f(),
+                             lambda ns:[{"numbers":ns}])
+        note=reader.read(unit,old)["note"]
+        self.assertEqual(requests,["take_textbook_page_notes","assemble_book_overview"])
+        self.assertEqual([p["pages"] for p in note["parts"]],[[1,2],[3]])
+
+    def test_deferred_neighbor_reason_cannot_close_a_section(self):
+        from app.section_passages import partition
+        u=dict(chapter="模型",title="条件",first=2,last=4)
+        skips=[dict(page=2,kind="neighbor",reason="待后续读完合并"),dict(page=3,kind="neighbor",reason="下一节"),
+               dict(page=4,kind="neighbor",reason="整页是下一节的开头")]
+        self.assertEqual(partition(u,None,skips)[2],{2,3})
+
+    def test_shared_page_keeps_the_end_of_an_example(self):
+        from app.section_boundaries import verify_boundaries
+        unit=dict(chapter="第一章",title="§2. 振动的周期",first=7,last=8,previous="",next="§3. 波动方程")
+        overview=dict(summary="周期与测量",knowledge="周期测量的基本关系。",terms=["周期"],conditions=[],observable="周期",domain="物理")
+        sections=[dict(heading=h,explanation=t,pages=ns) for h,t,ns in [
+          ("周期","记录重复运动。",[7]),("例题续","完成周期测量的不确定度计算。",[8]),("波动方程","§3 从此处起讨论传播。",[8])]]
+        note=dict(overview,parts=sections,title=unit["title"],pages=[7,8])
+        def answer(name,schema,instructions,message):
+            self.assertEqual(name,"check_section_boundary")
+            return dict(omit=[dict(index=2,reason="位于下一节节题之后")],overview=overview)
+        reader=SectionReader(ROOT/"formats"/"knowledge",dict(name="教材",sha="x"),answer,lambda _,f:f(),lambda ns:[])
+        result=verify_boundaries(reader,unit,dict(note=note,skipped=[]))
+        self.assertEqual([p["heading"] for p in result["note"]["parts"]],["周期","例题续"])
+        self.assertEqual(result["note"]["pages"],[7,8])
 
     def test_paragraph_citations_complete_the_section_index(self):
         note=dict(title="本节",summary="说明",knowledge="基本关系",domain="物理",terms=["模型"],

@@ -81,6 +81,23 @@ def save(store, proposed, cited, job):
     return {"saved":saved,"rejected":rejected}
 
 
+def install_checked_annotations(store, identity, source_id, annotations):
+    """Restore observations already checked against the identified original and exact quoted claim."""
+    obj=store.object(identity)
+    source=store.one("SELECT sha FROM sources WHERE id=?",(source_id,))
+    for item in annotations:
+        if source["sha"]!=item["source_sha"]:raise ValueError("课程核对备注与原教材版本不一致")
+        page=item["page"];quote=item["quote"]
+        anchors={a["id"] for a in store.all("SELECT id FROM anchors WHERE source_id=? AND page=?",(source_id,page))}
+        if not quote or not any(quote in c["text"] and anchors.intersection(c["sources"]) for c in obj["content"]["claims"]):
+            continue
+        uri=f"physlab://page/{source_id}/{page}"
+        evidence=dict(object_id=identity,revision=obj["revision"],originals=[dict(source=source_id,number=page,url=uri)])
+        data={k:item[k] for k in ("kind","location","finding","basis","conclusion")}
+        result=save(store,[dict(data,entry="course",page_url=uri)],{"course":evidence},None)
+        if result["rejected"]:raise ValueError("课程核对备注未匹配到原页")
+
+
 def describe(note):
     kind="原书疑点" if note["kind"]=="source" else "条目转录问题"
     return f"{kind} · {note['location']}\n{note['finding']}\n核对依据：{note['basis']}\n"+(

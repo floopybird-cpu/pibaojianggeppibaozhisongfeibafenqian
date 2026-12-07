@@ -1,0 +1,46 @@
+{
+  "id": "physics.knowledge",
+  "version": "1.4.0",
+  "data_version": 1,
+  "runtime_version": 1,
+  "object_types": [
+    "SciencePoint",
+    "MathFoundation",
+    "Formula",
+    "MathUse",
+    "KnowledgeRelation"
+  ],
+  "entries": {
+    "read": "program.json#read",
+    "query": "program.json#query",
+    "apply": "program.json#apply",
+    "build": "program.json#build",
+    "finish": "program.json#finish",
+    "planUpgrade": "program.json#planUpgrade",
+    "upgrade": "program.json#upgrade"
+  },
+  "dependencies": {
+    "latex2mathml": "3.78.1"
+  },
+  "execution": "bounded_declarative",
+  "resources": [
+    "icon.svg",
+    "schema.json",
+    "program.json",
+    "textbook_reader.md",
+    "topic_catalog.md",
+    "section_outline.md",
+    "section_synthesis.md"
+  ],
+  "ui": [
+    {
+      "location": "library",
+      "object_type": "Source",
+      "activity": "distill",
+      "label": "整理到知识库",
+      "description": "按原书章节保存连贯说明，节内术语可检索，讲解段可回查原页。",
+      "icon": "icon.svg"
+    }
+  ],
+  "program_language": "format-pipeline/1"
+}

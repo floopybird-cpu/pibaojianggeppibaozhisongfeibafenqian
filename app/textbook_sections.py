@@ -7,7 +7,8 @@ from pathlib import Path
 from .knowledge_workflow import INTEGER, NOTE, STRING, array, record
 from .storage import canonical, digest
 
-RECIPE = "textbook-sections-1"
+OUTLINE_RECIPE = "textbook-sections-1"
+RECIPE = "textbook-sections-2"
 MARKS = record(headings=array(record(kind={"type":"string","enum":["chapter","section","omit"]},
                                     title=STRING, page=INTEGER)))
 FRONT = record(contents_pages=array(INTEGER), body_visible={"type":"boolean"},
@@ -168,7 +169,8 @@ class SectionReader:
     def request(self, name, prompt_file, schema, identity, message, validate):
         self.check()
         instructions=(self.package/prompt_file).read_text("utf8")
-        key=digest(canonical([RECIPE,self.source["sha"],name,instructions,identity]))
+        recipe=OUTLINE_RECIPE if name in ("read_book_headings","locate_printed_contents") else RECIPE
+        key=digest(canonical([recipe,self.source["sha"],name,instructions,identity]))
         def generate():
             value=self.ask(name,schema,instructions,message())
             validate(value)
@@ -267,28 +269,7 @@ class SectionReader:
         if not notes and any(re.search(r"(?:本页|原页图像|本批图像|扫描图)(?:本身)?(?:缺失|不可见|模糊到无法辨认)|未收到(?:任何)?(?:原页|图像)",s["reason"]) for s in result["skipped"]):
             raise ValueError("模型未能辨认本节原页，已保留可接续进度")
 
-    def read(self, unit):
-        numbers=list(range(unit["first"],unit["last"]+1))
-        context={"file":self.source["name"],**unit}
-        inputs=[]
-        for group in chunks(numbers,8):
-            def message():
-                info=canonical({**context,"本次原页":group})
-                return [{"type":"text","text":info+("\n本条是章末回顾。概括本章各节如何衔接和习题强调的适用条件，题目不逐题摘录、解答或另建知识。" if unit.get("role")=="review" else "")+"\nnotes 至多一条，给出本批所有承载本节知识的文件页。其余页列入 skipped 并说明原因。"},*self.pages(group)]
-            packet=self.request("read_book_section","textbook_reader.md",READ,[unit,group],message,
-                lambda r:self.validate_part(r,group))
-            inputs.append(packet)
-        partials=[p["notes"][0] for p in inputs if p["notes"]]
-        skipped=[s for p in inputs for s in p["skipped"]]
-        if not partials:return {"note":None,"skipped":skipped}
-        if len(partials)==1:
-            note=partials[0]
-        else:
-            cited=sorted(set(n for p in partials for n in p["pages"]))
-            def check_merge(note):
-                self.validate_part({"notes":[note],"skipped":[]},cited)
-            note=self.request("assemble_book_section","section_synthesis.md",NOTE,[unit,digest(canonical(partials))],
-                lambda:canonical({"section":context,"parts":partials,"source_pages":cited}),check_merge)
-        # The printed heading is a stable navigation key. Subconcepts remain searchable.
-        terms=list(dict.fromkeys([*note["terms"],unit["chapter"],*(p["heading"] for p in note["parts"])]))
-        return {"note":{**note,"title":unit["title"],"terms":terms},"skipped":skipped}
+    def read(self, unit, previous=None):
+        from .section_passages import read_section
+        from .section_boundaries import verify_boundaries
+        return verify_boundaries(self,unit,read_section(self,unit,previous))

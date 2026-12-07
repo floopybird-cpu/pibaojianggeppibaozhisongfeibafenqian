@@ -444,6 +444,9 @@ class MainWindow(W.QMainWindow):
                 for anchor in c["locations"]:
                     by_file.setdefault(anchor["file"],[]).append(str(anchor["page"]))
                 location="；".join(f"第 {', '.join(pages)} 页 · {name}" for name,pages in by_file.items())
+                section=c.get("section")
+                if section:
+                    location=f"{section['book']} · {section['chapter']} · PDF 第 {section['first']}–{section['last']} 页"
                 role=(c.get("topic") or {}).get("role")
                 kind={"core":"核心知识","detail":"补充知识","overlap":"相近表述"}.get(role,KINDS.get(c["kind"],c["kind"]))
                 rows.append((c["id"],[scientific_text(c["title"])+("　· 已归档" if c.get("archived") else ""),scientific_text(c["summary"]) or "待生成说明",location,kind,c["revision"]]))

@@ -1,6 +1,6 @@
 {
   "id": "physics.knowledge",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "data_version": 1,
   "runtime_version": 1,
   "object_types": [
@@ -30,7 +30,9 @@
     "textbook_reader.md",
     "topic_catalog.md",
     "section_outline.md",
-    "section_synthesis.md"
+    "section_synthesis.md",
+    "section_passage.md",
+    "section_boundary.md"
   ],
   "ui": [
     {

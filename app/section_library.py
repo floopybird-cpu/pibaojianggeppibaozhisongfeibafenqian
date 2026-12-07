@@ -8,7 +8,7 @@ from . import knowledge_index as kb
 from .knowledge_catalog import node
 from .knowledge_workflow import STRING, array, record
 from .storage import canonical, digest, now
-from .textbook_sections import RECIPE, SectionReader, pdf_pages
+from .textbook_sections import OUTLINE_RECIPE, RECIPE, SectionReader, pdf_pages
 from .worksheet_evidence import image_blocks
 
 
@@ -115,6 +115,11 @@ def resolve_outline(store,source,reader,vision=True):
     sid=source["id"]
     cached=store.one("SELECT outline FROM kb_section_outlines WHERE source_id=? AND recipe=?",(sid,RECIPE))
     if cached:return json.loads(cached["outline"])
+    old=store.one("SELECT outline FROM kb_section_outlines WHERE source_id=? AND recipe=?",(sid,OUTLINE_RECIPE))
+    if old:
+        outline=json.loads(old["outline"])
+        remember_outline(store,sid,outline)
+        return outline
     total=store.one("SELECT COUNT(*) n FROM pages WHERE source_id=?",(sid,))["n"]
     outline=reader.outline(total,store.asset_path(source["original"]),vision=vision)
     remember_outline(store,sid,outline)

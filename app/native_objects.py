@@ -227,11 +227,15 @@ class ObjectDialog(W.QDialog):
         obj=self.object;c=obj["content"];kind=obj["kind"]
         self.heading(obj["title"])
         if not obj["experiment_id"]:
+            from .knowledge_index import section_context
+            section=section_context(self.ui.app.store,obj["id"])
+            if section:
+                self.content.addWidget(label(f"{section['book']} · {section['chapter']} · PDF 第 {section['first_page']}–{section['last_page']} 页","muted"))
             card=self.ui.app.store.one("SELECT summary FROM kb_cards WHERE object_id=? AND revision=?",(obj["id"],obj["revision"]))
             if card and card["summary"]:self.content.addWidget(self.prose_label(card["summary"],"muted"))
             from .knowledge_notes import for_revision, describe
             notes=for_revision(self.ui.app.store,obj["id"],obj["revision"])
-            if notes:self.heading("答疑时的核对备注")
+            if notes:self.heading("原页核对备注")
             for note in notes:
                 self.content.addWidget(self.prose_label(describe(note)))
                 self.content.addWidget(button(f"{note['name']} · 第 {note['page']} 页",
