@@ -247,11 +247,17 @@ class SectionReader:
             if not n["terms"] or not n["parts"]:
                 raise ValueError("本节应有检索词和带原页的讲解")
             cited=set(n["pages"])
-            if not cited:
-                raise ValueError("本节缺少原页依据")
             for part in n["parts"]:
-                if not part["heading"].strip() or not part["explanation"].strip() or not part["pages"] or not set(part["pages"])<=cited:
+                direct=part["pages"]
+                if (not part["heading"].strip() or not part["explanation"].strip() or not direct
+                        or any(type(page) is not int or page not in pages for page in direct)):
                     raise ValueError("讲解段没有相应原页")
+                cited.update(direct)
+            # Some providers list only the overview pages at the top. Keep the
+            # exact in-window pages independently cited by the explanatory parts.
+            if any(type(page) is not int or page not in pages for page in cited):
+                raise ValueError("本节引用了本批以外的原页")
+            n["pages"]=sorted(cited)
             addressed.update(cited)
         for skip in result["skipped"]:
             if not skip["reason"].strip():raise ValueError("未注明跳页原因")

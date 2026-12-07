@@ -32,6 +32,15 @@ class SectionTests(unittest.TestCase):
         self.assertEqual(flow.read(unit),result)
         self.assertEqual(len(calls),3)
 
+    def test_paragraph_citations_complete_the_section_index(self):
+        note=dict(title="本节",summary="说明",knowledge="基本关系",domain="物理",terms=["模型"],
+                  pages=[4],parts=[dict(heading="应用",explanation="由同一模型推出。",pages=[5])])
+        packet={"notes":[note],"skipped":[]}
+        SectionReader.validate_part(packet,[4,5])
+        self.assertEqual(note["pages"],[4,5])
+        note["parts"][0]["pages"]=[6]
+        with self.assertRaises(ValueError):SectionReader.validate_part(packet,[4,5])
+
     def test_chapter_without_sections_and_shared_boundary(self):
         def mark(kind,title,page):return dict(kind=kind,title=title,page=page)
         marks=[mark("chapter","第一章 模型",4),mark("section","§1. 基本模型",5),
