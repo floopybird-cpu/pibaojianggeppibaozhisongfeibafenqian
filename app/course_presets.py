@@ -83,9 +83,14 @@ def _knowledge(app, batch, ids):
     store = app.store
     key = "note/" + batch["id"]
     cached = _existing(store, key)
-    if cached:
-        return cached
     sid = ids[batch["source"]]
+    if batch.get("section"):
+        from .section_library import publish_section
+        source=store.one("SELECT id,name FROM sources WHERE id=?",(sid,))
+        oid=publish_section(app,source,batch["section"],batch["note"],subject=batch["subject"])
+        if oid and oid!=cached:_mark(store,key,oid)
+        return oid
+    if cached:return cached
     note = batch["note"]
     anchors = {n:app.materials.make_anchor(sid, n)["id"] for n in note["pages"]}
     subject = batch["subject"]
@@ -166,20 +171,37 @@ def bind_course_parameters(page, entry, anchors):
         field["reference"] = {"value":value,"source_anchor":anchors[number],"quote":quote}
 
 
-def _install_experiment(app, course, ids, notes):
+def _install_experiment(app, course, ids, notes, previous_knowledge=()):
     from .experiment_drafts import PHASES
     from .worksheet_math import validate_page
     store = app.store
     key = "experiment/" + course["id"]
     eid = _existing(store, key)
     current = app.worksheets.current(eid) if eid else None
-    grade = hashlib.sha256(canonical(course).encode("utf8")).hexdigest()
+    def fingerprint(value):
+        return hashlib.sha256(canonical(value).encode("utf8")).hexdigest()
+    grade=fingerprint({k:v for k,v in course.items() if k!="knowledge"})
+    prior_hashes={grade,fingerprint(course)}
+    if previous_knowledge:
+        prior_hashes.add(fingerprint({**course,"knowledge":previous_knowledge}))
     tracked = _existing(store, "revision/"+course["id"])
+    references = [{"id":notes[k], "revision":store.object(notes[k])["revision"]} for k in course["knowledge"]]
     if current:
         previous = json.loads(tracked) if tracked else {"worksheet":1,"draft":1}
+        managed=previous.get("managed")
+        if managed is None:
+            managed=[_existing(store,"note/"+k) for k in (previous_knowledge or course["knowledge"])]
+        assigned=store.experiment(eid)["knowledge_refs"]
+        if any(ref["id"] in managed for ref in assigned):
+            keep=[ref for ref in assigned if ref["id"] not in managed]
+            refs={r["id"]:r for r in [*references,*keep]}
+            if list(refs.values())!=assigned:
+                store.execute("UPDATE experiments SET knowledge_refs=? WHERE id=?",(canonical(list(refs.values())),eid))
         current_draft = app.agent.experiment_drafts.current(eid)
-        if (previous.get("hash")==grade or current["revision"]!=previous["worksheet"]
-                or not current_draft or current_draft["revision"]!=previous["draft"]):
+        if previous.get("hash") in prior_hashes:
+            _mark(store,"revision/"+course["id"],canonical({**previous,"hash":grade,"managed":[r["id"] for r in references]}))
+            return
+        if (current["revision"]!=previous["worksheet"] or not current_draft or current_draft["revision"]!=previous["draft"]):
             return
     selected = [ids[key] for key in course["materials"]]
     if not eid:
@@ -187,8 +209,8 @@ def _install_experiment(app, course, ids, notes):
                                       notes="选用本课程讲义。实际装置或测量步骤有调整时，可在对话中说明。")
         eid = exp["id"]
         _mark(store, key, eid)
-    references = [{"id":notes[k], "revision":store.object(notes[k])["revision"]} for k in course["knowledge"]]
-    store.execute("UPDATE experiments SET knowledge_refs=? WHERE id=?", (canonical(references), eid))
+    if not current:
+        store.execute("UPDATE experiments SET knowledge_refs=? WHERE id=?", (canonical(references), eid))
     pages, methods, all_sources = [], [], []
     stages = {k:{"key":k, "title":t, "scope":"developed", "points":[]} for k,t in PHASES.items()}
     for entry in course["methods"]:
@@ -226,7 +248,7 @@ def _install_experiment(app, course, ids, notes):
     revision = {"object_id":current["id"],"base_revision":current["revision"]} if current else {}
     current = app.gateway.apply("ExperimentWorksheet", {"title":course["title"]+" · 数据处理台","sources":sources,
                       "draft_ref":{"id":draft["id"],"revision":draft["revision"]},"pages":pages},experiment_id=eid,**revision)
-    _mark(store,"revision/"+course["id"],canonical({"hash":grade,"worksheet":current["revision"],"draft":draft["revision"]}))
+    _mark(store,"revision/"+course["id"],canonical({"hash":grade,"worksheet":current["revision"],"draft":draft["revision"],"managed":[r["id"] for r in references]}))
 
 
 def library_name(directory):
@@ -277,6 +299,7 @@ def install(app, directory, originals):
         courses.append(_json(directory/filename))
     version = catalog.get("format")
     notes = {}
+    previous={}
     if version == 1:
         ids = _sources(app, catalog["sources"], Path(originals))
         entries = _json(directory/"knowledge.json")
@@ -292,6 +315,10 @@ def install(app, directory, originals):
             raise ValueError("请使用与本课程版配套的知识库")
         ids = _sources(app, index["sources"], Path(originals))
         entries = _json(companion/"knowledge.json")
+        from .section_library import remember_outline
+        for book,outline in index.get("textbook_sections",{}).items():
+            remember_outline(app.store,ids[book],outline)
+        previous=index.get("previous_knowledge",{})
         for course in courses:
             ref = index["courses"][course["id"]]
             course.update(materials=ref["materials"],knowledge=ref["knowledge"])
@@ -301,5 +328,8 @@ def install(app, directory, originals):
         raise ValueError("无法读取此课程预设版本")
     for entry in entries:
         notes[entry["id"]] = _knowledge(app,entry,ids)
+    if previous:
+        from .section_library import retire_covered_fragments
+        retire_covered_fragments(app.store,[_existing(app.store,"note/"+k) for keys in previous.values() for k in keys])
     for course in courses:
-        _install_experiment(app,course,ids,notes)
+        _install_experiment(app,course,ids,notes,previous.get(course["id"],()))

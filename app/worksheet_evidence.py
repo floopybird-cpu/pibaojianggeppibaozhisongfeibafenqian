@@ -108,7 +108,7 @@ def ranked_cards(store,project,queries):
             # The unit name may express a concept none of its individual cards names.
             leaders=store.all("""SELECT DISTINCT o.id,o.revision,c.title,c.summary,c.keywords,o.kind FROM kb_topic_members m
                 JOIN objects o ON o.id=m.object_id AND o.revision=m.revision JOIN kb_cards c
-                ON c.object_id=o.id AND c.revision=o.revision WHERE m.category_id=? AND m.role='core'""",(topics[0]["id"],))
+                ON c.object_id=o.id AND c.revision=o.revision WHERE m.category_id=? AND m.role='core' AND o.archived='' AND NOT EXISTS (SELECT 1 FROM kb_grouped_legacy g WHERE g.object_id=o.id AND g.revision=o.revision)""",(topics[0]["id"],))
             rows=kb_locations(store,leaders,project.get("knowledge_refs",[]))
         for rank,card in enumerate(rows,1):
             key=(card["id"],card["revision"])
@@ -129,7 +129,7 @@ def kb_locations(store,rows,pins):
 
 
 def card_options(cards):
-    return [{"number":i,"title":c["title"],"summary":c["summary"],**({"topic":c["topic"]["path"]} if c.get("topic") else {})} for i,c in enumerate(cards,1)]
+    return [{"number":i,"title":c["title"],"summary":c["summary"],**({"section":c["section"]} if c.get("section") else {}),**({"topic":c["topic"]["path"]} if c.get("topic") else {})} for i,c in enumerate(cards,1)]
 
 
 CHOOSE = "从简短说明中选择足以直接支持本问题的最少条目。仅因同领域、共用术语或举例场景相同应忽略；优先能支撑核心因果关系的条目。教材例题若依赖题目未给的装置、几何或量级，只可帮助解释对应条件，优先寻找一般判据。多个条目可互补。同义重复只选最贴切的一条。entries 返回候选编号数组；均无关时为空数组。"
@@ -185,7 +185,7 @@ def selected_knowledge(app, exp, query, *, service=None, jid=None, options=None)
     else:
         candidates=discover(service,jid,exp,query,options or {})
         cards=confirmed_cards(service,jid,query,candidates,options or {},exp)
-    return kb.hydrate(app.store,cards,vision=(options or {}).get("native_vision",True))
+    return kb.hydrate(app.store,cards,vision=(options or {}).get("native_vision",True),focus=query)
 
 
 def terms(s):
@@ -218,6 +218,8 @@ def texts(records):
         if item.get("originals"):
             text+="\n须对照原页："+"、".join(p["title"]+" ("+p["url"]+")" for p in item["originals"])
             originals.update({p["url"]:p for p in item["originals"]})
+        if item.get("cited_notes"):
+            text+="\n教材整理条目的出处（本机未核对原页）："+"、".join(dict.fromkeys(p["title"] for p in item["cited_notes"]))
         if item.get("reading_notes"):
             from .knowledge_notes import describe
             text+="\n助手以往的核对备注（与教材原文分别引用）：\n"+"\n".join(
@@ -399,7 +401,8 @@ def cited_answer(answer,catalog):
         for n,key in enumerate(used,1):
             item=catalog[key]
             link=f"[{n} · {item['title'].replace(']','）')}]({item['url']})"
-            for page in item.get("originals",[]):
+            source_pages=item.get("originals") or item.get("cited_notes",[])
+            for page in {p["url"]:p for p in source_pages}.values():
                 link+=f" [{page['title'].replace(']','）')}]({page['url']})"
             footnotes.append(link)
         body+="\n\n"+"　".join(footnotes)

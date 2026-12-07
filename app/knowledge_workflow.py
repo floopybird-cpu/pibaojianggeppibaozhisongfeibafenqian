@@ -2,7 +2,6 @@
 import json
 import re
 import threading
-from collections import defaultdict
 from pathlib import Path
 
 from . import knowledge_index as kb
@@ -38,6 +37,25 @@ def decode_record(raw):
     return json.loads(normalized)
 
 
+def decoded_submission(text):
+    """Recover missing final delimiters only after a complete JSON value, never a string or member."""
+    try:return decode_record(text)
+    except (TypeError,ValueError):
+        if not text or text[-1] not in "]}":raise
+    stack=[];in_string=False;escaped=False
+    for char in text:
+        if in_string:
+            if escaped:escaped=False
+            elif char=="\\\\":escaped=True
+            elif char=='"':in_string=False
+        elif char=='"':in_string=True
+        elif char in "[{":stack.append("]" if char=="[" else "}")
+        elif char in "]}":
+            if not stack or char!=stack.pop():raise ValueError("JSON 定界符不匹配")
+    if in_string or not stack:raise ValueError("JSON 提交不完整")
+    return decode_record(text+"".join(reversed(stack)))
+
+
 def is_save_request(text):
     return bool(re.search(r"(?:加入|加到|添加到|整理(?:到|进|入)|保存(?:到|进|入)|存(?:到|进|入)|写入|归入|收入|收录(?:到|进)?|录入|建成).{0,6}知识库",text)) and not re.search(r"(?:不要|不用|别|无需|不必).{0,4}(?:加入|整理|保存|存入|写入|录入)",text)
 
@@ -61,13 +79,42 @@ class KnowledgeWorkflow:
             calls=reply.get("tool_calls") or []
             return calls[0]["function"]["arguments"] if calls else (reply.get("content") or "")
         def parse(raw):
-            try:return decode_record(raw)
-            except (ValueError,TypeError):return None
+            if isinstance(raw, dict):
+                return raw
+            if not isinstance(raw, str):
+                return None
+            value=raw.strip()
+            fence=re.fullmatch(r"`{3}(?:json)?\s*(.*?)\s*`{3}",value,re.I|re.S)
+            if fence:value=fence.group(1)
+            try:parsed=decoded_submission(value)
+            except (ValueError,TypeError):
+                # Some providers echo the tool schema before the actual payload.
+                # Only a notes array after schema metadata is a section submission.
+                match=re.search(r'"notes"\s*:\s*\[',value) if step=="read_book_section" and re.match(r'\{\s*"type"\s*:',value) else None
+                if not match:return None
+                try:parsed=decoded_submission("{"+value[match.start():])
+                except ValueError:return None
+            if step=="read_book_section" and isinstance(parsed,dict) and isinstance(parsed.get("notes"),list):
+                # Some providers nest the page-disposition array in the note.
+                skipped=parsed.setdefault("skipped",[])
+                if isinstance(skipped,list):
+                    for note in parsed["notes"]:
+                        if isinstance(note,dict) and isinstance(note.get("skipped"),list):
+                            skipped.extend(note.pop("skipped"))
+            if step=="assemble_book_section" and isinstance(parsed,dict) and "title" not in parsed:
+                notes=parsed.get("notes")
+                if isinstance(notes,list) and len(notes)==1:return notes[0]
+                if isinstance(parsed.get("note"),dict):return parsed["note"]
+            if step=="read_book_headings" and isinstance(parsed,list):
+                return {"headings":parsed}
+            return parsed
         hint=("上一条回复不是可解析的 "+step+" 结果。只输出一个符合给定 schema 的 JSON 对象，必须包含 "+
             "、".join(required)+"，不要解释，不要 Markdown 代码块。")
         raw=call(messages)
         parsed=parse(raw)
         if usable(parsed):return parsed
+        if step in ("locate_printed_contents", "read_book_headings", "read_book_section", "assemble_book_section"):
+            raise ValueError("本次教材阅读没有取得可解析的回执，已完成的小节可直接接续。")
         # A provider may answer in prose, hand back truncated arguments, or (with
         # page images attached) return an empty tool call. Re-ask, then re-ask
         # again on the text alone so one bad turn cannot fail the batch.
@@ -153,6 +200,7 @@ class KnowledgeWorkflow:
     def read_batch(self,job,source,nums,topic,opts):
         from .worksheet_evidence import image_blocks
         book=source["id"];key=digest(canonical(["textbook-notes-v1",book,nums,topic]))
+        kb.index_source(self.store,book)
         cached=self.store.one("SELECT response FROM kb_batches WHERE fingerprint=?",(key,))
         if cached:
             result=json.loads(cached["response"])
@@ -278,43 +326,10 @@ class KnowledgeWorkflow:
                 if source_id:sources=[s for s in sources if s["id"]==source_id]
                 if not sources:raise ValueError("请先导入可阅读的教材")
                 plan=self.plan(job,topic,sources,opts) if topic else []
-                work=defaultdict(set)
-                source_map={s["id"]:s for s in sources}
-                for s in sources:
-                    sid=s["id"]
-                    if topic and not any(sid in t["source_ids"] for t in plan):continue
-                    self.store.execute("INSERT OR IGNORE INTO kb_book(source_id) VALUES(?)",(sid,))
-                    pages={r["page"] for r in kb.find_pages(self.store,sid)}
-                    if payload.get("pages"):pages.intersection_update(payload["pages"])
-                    if not topic:
-                        work[sid,""]=pages
-                    else:
-                        for t in plan:
-                            if sid not in t["source_ids"]:continue
-                            if t["coverage"]=="whole":
-                                work[sid,""].update(pages)
-                            else:
-                                hits=kb.find_pages(self.store,sid," ".join(t["terms"]),limit=8)
-                                work[sid,t["subject"]].update(r["page"] for r in hits if r["page"] in pages)
-                total=sum(map(len,work.values()));done=0;ids=set();reused=0
-                if not total:raise ValueError("有效范围内没有找到相关原页，可换主题或指定页段")
-                for (sid,subject),pages in work.items():
-                    covered={r["page"] for r in self.store.all("SELECT page FROM kb_done WHERE source_id=? AND (topic='' OR topic=?)",(sid,subject))}
-                    old=len(pages&covered);done+=old;reused+=old
-                    for batch in self.batches(sid,pages-covered):
-                        self.check(job)
-                        ids.update(self.read_batch(job,source_map[sid],batch,subject,opts));done+=len(batch)
-                        self.store.execute("UPDATE jobs SET progress=?,updated=? WHERE id=?",(int(done*100/total),now(),job))
-                # Include entries from earlier attempts of this same resumable job.
-                for receipt in self.store.all("SELECT fingerprint,response FROM kb_batches WHERE job_id=?",(job,)):
-                    for note in json.loads(receipt["response"]).get("notes",[]):
-                        key = digest(canonical([receipt["fingerprint"],note]))
-                        entry = self.store.one("SELECT object_id FROM kb_notes WHERE identity=?", (key,))
-                        if entry: ids.add(entry["object_id"])
-                from .knowledge_catalog import organize
-                catalogs={sid:organize(self,job,sid,opts) for sid in {key[0] for key in work}}
-                result={"pages":total,"reused_pages":reused,"entries":sorted(ids),"catalogs":catalogs}
-                message=f"已处理 {total} 页，其中 {reused} 页沿用已完成记录。本次保存 {len(ids)} 条知识。可在“资料与知识 → 知识库”查看说明和原页。"
+                from .section_library import ingest
+                result=ingest(self,job,sources,topic,plan,payload.get("pages"),opts)
+                message=(f"已按教材目录处理 {result['sections']} 节（{result['pages']} 个不同原页），"
+                         f"其中 {result['reused_pages']} 页沿用已有记录。可在知识库查看各节说明和原页。")
                 if exp:self.store.message(exp,"assistant",message,"model")
                 self.store.execute("UPDATE jobs SET status='succeeded',progress=100,result=?,updated=? WHERE id=?",(canonical(result),now(),job))
         except Exception as exc:

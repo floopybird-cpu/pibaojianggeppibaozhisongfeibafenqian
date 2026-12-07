@@ -101,7 +101,7 @@ overview:{procedure:按讲义概述实施,recording:按讲义概述读数,analys
         extra=evidence.ranked_cards(service.store,project,refined)
         extra=[c for c in extra if textbook(c) and (c["id"],c["revision"]) not in {(v["id"],v["revision"]) for v in cards}]
         cards+=evidence.confirmed_cards(service,jid," ".join(refined),extra,opts)
-    records = knowledge_index.hydrate(service.store, cards, vision=opts.get("native_vision", True))
+    records = knowledge_index.hydrate(service.store, cards, vision=opts.get("native_vision", True), focus=query)
     pages, anchors, owners, notes = {}, {}, {}, {}
     for record in records.values():
         ref = {"id": record["object_id"], "revision": record["revision"]}
@@ -110,7 +110,7 @@ overview:{procedure:按讲义概述实施,recording:按讲义概述读数,analys
         for aid in card["content"].get("sources", []):
             a = service.store.anchor(aid)
             keys.setdefault((a["source_id"], a["page"]), aid)
-        for pg in record["originals"]:
+        for pg in record["originals"] or record.get("cited_notes",[]):
             if pg["source"] not in books:
                 continue
             k = pg["url"]
@@ -125,12 +125,12 @@ overview:{procedure:按讲义概述实施,recording:按讲义概述读数,analys
         raise ValueError("知识库中未找到可核对原页的相关教材条目。请先在资料库整理相关教材，再生成背景阅读。")
     check()
     message = canonical({"course_scope": names, "request": prompt, "level": project["background"],
-        "reading_outline": plan["topics"], "textbook_pages": evidence.texts(pages), "reading_notes": notes})
+        "reading_outline": plan["topics"], "section_contexts":[r["text"] for r in records.values() if r.get("section")], "textbook_pages": evidence.texts(pages), "reading_notes": notes})
     images = evidence.image_blocks(service.app, pages, [k for k,p in pages.items() if not p["text"].strip() or re.search(r"[=∫∑]|fig(?:ure)?[ .]",p["text"],re.I)]) if opts.get("native_vision") else []
     answer = decode_json(service.ask_model(brief + """
 只输出 JSON {title:物理主题名,lead:正文导言,sections:[{title:小节的物理主题,blocks:[{type:paragraph或equation,
 value:中文段落或纯LaTeX数学式,pages:[支持本段的教材页代号如P1],evidence:source或derivation或explanation}]}]}。
-先讲与学生所问观测匹配的物理关系。教材给出更一般的场或强度时，可自行求极值或推得所需结论并标为推导。标题宜简短，导言直接从物理内容写起；范围由宿主另行署明。编辑过程、证据缺口与其他文档的分工无需写进正文。区分物理不变量和每次均可重新测量的参数。
+先读所选完整小节的概述、前提和推导，再说明与学生所问观测匹配的物理关系。标有“知识库整理”的条目提供从原页整理的讲解，请以整理条目注明出处，勿当作本次直接核读的原文。教材给出更一般的场或强度时，可自行求极值或推得所需结论并标为推导。标题宜简短，导言直接从物理内容写起；范围由宿主另行署明。编辑过程、证据缺口与其他文档的分工无需写进正文。区分物理不变量和每次均可重新测量的参数。
 同一原页多次出现仍用同一个代号。每段给真实依据，推导交代物理假设。公式单列，行内量用 $...$。不输出工具名、页代号或脚注编号到正文，宿主依 pages 排版。""",
         [{"type":"text","text":message},*images] if images else message, opts, "background_reading_write"))
     sections, used = [], []

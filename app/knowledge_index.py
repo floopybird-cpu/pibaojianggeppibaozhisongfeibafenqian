@@ -46,6 +46,17 @@ CREATE TABLE IF NOT EXISTS kb_overlap_checks (
     source_id TEXT NOT NULL, object_id TEXT NOT NULL, revision INTEGER NOT NULL, leader TEXT, reason TEXT NOT NULL,
     PRIMARY KEY(source_id,object_id,revision));
 CREATE INDEX IF NOT EXISTS kb_topic_node ON kb_topic_members(category_id);
+CREATE TABLE IF NOT EXISTS kb_section_outlines (
+    source_id TEXT NOT NULL REFERENCES sources(id), recipe TEXT NOT NULL, outline TEXT NOT NULL,
+    PRIMARY KEY(source_id,recipe));
+CREATE TABLE IF NOT EXISTS kb_section_units (
+    source_id TEXT NOT NULL REFERENCES sources(id), recipe TEXT NOT NULL, chapter TEXT NOT NULL, title TEXT NOT NULL,
+    first_page INTEGER NOT NULL, last_page INTEGER NOT NULL, object_id TEXT REFERENCES objects(id),
+    PRIMARY KEY(source_id,recipe,chapter,title,first_page,last_page));
+CREATE INDEX IF NOT EXISTS kb_section_object ON kb_section_units(object_id);
+CREATE TABLE IF NOT EXISTS kb_grouped_legacy (
+    object_id TEXT NOT NULL REFERENCES objects(id), revision INTEGER NOT NULL,
+    PRIMARY KEY(object_id,revision));
 CREATE TABLE IF NOT EXISTS kb_batches (
     fingerprint TEXT PRIMARY KEY, job_id TEXT NOT NULL, response TEXT NOT NULL);
 """
@@ -149,12 +160,19 @@ def with_locations(store, cards):
     locations = {}
     for row in rows:
         locations.setdefault((row["object_id"], row["revision"]),[]).append({"file":row["file"],"page":row["page"],"source_id":row["source_id"]})
-    return [dict(card,locations=locations.get((card["id"],card["revision"]),[])) for card in cards]
+    sections={r["object_id"]:dict(book=r["name"],chapter=r["chapter"],first=r["first_page"],last=r["last_page"])
+              for r in store.all("""SELECT u.object_id,s.name,u.chapter,u.first_page,u.last_page FROM kb_section_units u
+                  JOIN sources s ON s.id=u.source_id JOIN json_each(?) wanted
+                  ON json_extract(wanted.value,'$[0]')=u.object_id""",(pairs,))}
+    return [dict(card,locations=locations.get((card["id"],card["revision"]),[]),
+                 **({"section":sections[card["id"]]} if card["id"] in sections else {})) for card in cards]
 
 
 def search(store, query="", *, pins=(), kind=None, category=None, limit=None, source_id=None, include_archived=False):
     params = [canonical({p["id"]:p["revision"] for p in pins if isinstance(p,dict) and "id" in p and "revision" in p})]
     cond = [] if include_archived else ["o.archived=''"]
+    if not include_archived:
+        cond.append("(pin.value IS NOT NULL OR NOT EXISTS (SELECT 1 FROM kb_grouped_legacy g WHERE g.object_id=c.object_id AND g.revision=c.revision))")
     if kind:
         cond.append("o.kind=?"); params.append(kind)
     if source_id:
@@ -195,7 +213,12 @@ def search(store, query="", *, pins=(), kind=None, category=None, limit=None, so
         if not matched or not (exact or tokens==matched or
                 (len(matched)>=2 and (len(named)>=2 or len(matched)>=3))):
             continue
-        score=sum(weights.get(t,0) * (3 if t in named else 1) for t in matched)/math.sqrt(len(tokens)) + 3*exact
+        printed_title=set(words(row["title"]))
+        title_match=tokens & printed_title
+        score=(sum(weights.get(t,0) * (3 if t in named else 1) for t in matched)
+               + 2*sum(weights.get(t,0) for t in title_match))/math.sqrt(len(tokens)) + 3*exact
+        if len(query.strip())>=2 and query.strip().casefold() in row["title"].casefold():
+            score+=4
         ranked.append((score,row))
     ranked.sort(key=lambda x:-x[0])
     if limit is not None and ranked:
@@ -246,6 +269,7 @@ def index_source(store, sid):
             with pymupdf.open(store.asset_path(src["original"])) as document:
                 trail=[]
                 for level,name,page in document.get_toc():
+                    name = name.encode("utf8","ignore").decode()
                     if page<1:continue
                     trail=trail[:level-1]+[name.strip()]
                     sections[page]=" / ".join(trail)
@@ -275,13 +299,41 @@ def find_pages(store,sid,query="",limit=None):
     return store.all(sql,params)
 
 
-def verified(store, identity, rev):
+def section_context(store, identity):
+    row=store.one("""SELECT u.chapter,u.title,u.first_page,u.last_page,s.name AS book,u.source_id
+        FROM kb_section_units u JOIN sources s ON s.id=u.source_id WHERE u.object_id=?""",(identity,))
+    if not row:return None
+    row=dict(row)
+    related=store.all("""SELECT u.title,u.first_page,u.last_page,u.object_id,o.revision FROM kb_section_units u
+        JOIN objects o ON o.id=u.object_id WHERE u.source_id=? AND u.chapter=? ORDER BY u.first_page""",
+        (row["source_id"],row["chapter"]))
+    row["chapter_contents"]=[{**r,"url":f"physlab://knowledge/{r['object_id']}/{r['revision']}"} for r in related]
+    return row
+
+
+def focused_anchors(content, query):
+    requested=set(words(query))
+    if not requested:return set()
+    matches=[]
+    for claim in content.get("claims",[]):
+        heading,_,body=claim["text"].partition("\n")
+        score=len(requested & set(words(heading))) * 3 + len(requested & set(words(body)))
+        if score:matches.append((score,claim["sources"]))
+    best=max((s for s,_ in matches),default=0)
+    return {a for score,ids in matches if score>=best*.65 for a in ids}
+
+
+def verified(store, identity, rev, *, focus=""):
     """Only this second stage opens a full knowledge revision and its cited original pages."""
     obj=store.object(identity,rev)
     if obj["kind"] not in KINDS or obj["experiment_id"] is not None:
         raise ValueError("请选择一条全局知识")
     evidence={}
+    section=section_context(store,identity)
+    if section:obj["textbook_section"]=section
+    chosen=focused_anchors(obj["content"],focus) if section else set()
     for anchor_id in obj["content"].get("sources",[]):
+        if chosen and anchor_id not in chosen:continue
         anchor=store.anchor(anchor_id);sid,n=anchor["source_id"],anchor["page"]
         if (sid,n) in evidence or not within_scope(store,sid,n):continue
         row=store.one("""SELECT s.sha,s.name,s.original,s.kind,p.number,p.text,p.image,p.label FROM sources s
@@ -299,14 +351,26 @@ def verified(store, identity, rev):
     return obj,list(evidence.values())
 
 
-def hydrate(store, cards, *, vision=True):
+def hydrate(store, cards, *, vision=True, focus=""):
     result={}
     for i,card in enumerate(cards,1):
-        obj,pages=verified(store,card["id"],card["revision"])
+        obj,pages=verified(store,card["id"],card["revision"],focus=focus)
         pages=[p for p in pages if p["text"].strip() or (vision and p["image"])]
-        if not pages:continue
+        section=obj.get("textbook_section")
+        if not pages and not section:continue
         content={k:v for k,v in obj["content"].items() if k not in ("category_ids","sources","search_terms","search_summary")}
-        result["K"+str(i)]=dict(title=card["title"],object_id=card["id"],revision=card["revision"],text=canonical(content),originals=pages,reading_notes=obj["reading_notes"],
+        if section:content["教材章节"]=section
+        pointers=[]
+        if section and not pages:
+            selected=focused_anchors(obj["content"],focus)
+            for claim in content.get("claims",[]):
+                for anchor in claim["sources"]:
+                    if selected and anchor not in selected:continue
+                    a=store.anchor(anchor);n=a["page"]
+                    if not within_scope(store,a["source_id"],n):continue
+                    pointers.append(dict(source=a["source_id"],number=n,title=f"{section['book']} · PDF 第 {n} 页（知识库整理）",
+                        text=claim["text"],image=None,url=f"physlab://page/{a['source_id']}/{n}",original_available=False))
+        result["K"+str(i)]=dict(title=card["title"],section=section,cited_notes=pointers,object_id=card["id"],revision=card["revision"],text=canonical(content),originals=pages,reading_notes=obj["reading_notes"],
             url=f"physlab://knowledge/{card['id']}/{card['revision']}")
     return result
 

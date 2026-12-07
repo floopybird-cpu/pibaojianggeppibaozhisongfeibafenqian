@@ -1,2 +1,2 @@
 """Independent physics learning and experiment application."""
-__version__ = "0.8.27"
+__version__ = "0.8.28"

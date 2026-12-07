@@ -1,6 +1,6 @@
 {
   "id": "physics.knowledge",
-  "version": "1.3.2",
+  "version": "1.4.0",
   "data_version": 1,
   "runtime_version": 1,
   "object_types": [
@@ -28,7 +28,9 @@
     "schema.json",
     "program.json",
     "textbook_reader.md",
-    "topic_catalog.md"
+    "topic_catalog.md",
+    "section_outline.md",
+    "section_synthesis.md"
   ],
   "ui": [
     {
@@ -36,7 +38,7 @@
       "object_type": "Source",
       "activity": "distill",
       "label": "整理到知识库",
-      "description": "按主题或有效页段阅读原件，保存可单独检索的简短说明和带页码的知识。",
+      "description": "按原书章节保存连贯说明，节内术语可检索，讲解段可回查原页。",
       "icon": "icon.svg"
     }
   ],

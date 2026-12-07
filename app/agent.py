@@ -50,7 +50,7 @@ TOOLS = [
     tool("select_experiment_sources", "按本轮用户要求登记已入库教材、说明、人工文字记录等非表格参考资料；先list_library_sources核实名称。表格数据另用associate_imported_data。登记来源不确认测量事实；不能导入、删除原件或改写旧成果依据。request_quote逐字引用本轮用户要求，有歧义才问。", {"source_ids":{"type":"array","items":STR,"uniqueItems":True},"mode":{"enum":["add","remove","replace"]},"request_quote":STR}, ("source_ids","request_quote",)),
     tool("find_knowledge_topics", "按物理概念查找分级主题目录，返回主题路径和简短说明。可将目录 id 用作 search_knowledge 的 category 来检查这个主题的知识。", {"query":STR}, ("query",)),
     tool("search_knowledge", "结合实验上下文，把问题改写为具体对象、所求物理量/关系及成立条件，必要时分别用中英文术语检索。按标题、简短说明和术语挑选候选卡；选中后用 read_knowledge 核对固定版本和原页，再引用。" , {"query":STR, "kind":STR, "category":STR}, ("query",)),
-    tool("read_knowledge", "选定简短说明后，核实固定修订的知识、原文件、页码和原页文字；reading_notes 是此前答疑的核对备注，结合本题条件使用，勿当教材原话；公式或图片需要时用 view_page 核对，引用注明文件、页码及所支持的知识。" , {"id":STR, "revision":INT}, ("id",)),
+    tool("read_knowledge", "命中节内术语后阅读整节的概述、前提与讲解，再以 focus 指明要核对的具体内容和原页；reading_notes 是此前答疑的核对备注，结合本题条件使用，勿当教材原话；公式或图片需要时用 view_page 核对，引用注明文件、页码及所支持的知识。" , {"id":STR, "revision":INT, "focus":STR}, ("id",)),
     tool("read_format_contract","读取当前包。LearningDocument 的 view=guide 配 doc_type 取得共通排版与该用途的写作指南，省略 doc_type 可比较各用途。可按 block_type 查块结构，省略 view 取完整合同。",{"kind":STR,"view":{"enum":["guide","full"]},"block_type":STR,"doc_type":{"enum":["prestudy","plan","record_sheet"]}},("kind",)),
     tool("list_saved_artifacts", "列出当前实验成果及全局已整理测量表的固定修订、原件名称、分组和真实问答入口。新实验也能找到先前整理的记录；全局候选不自动归入当前实验，须读表核对指代。", {}, ()),
     tool('list_task_contexts','查看当前实验中较早任务的真实初始请求、答复和状态，用于理解“继续刚才”等指代；不会重做旧任务。',{},()),
@@ -253,12 +253,25 @@ class Agent:
             requested = list(dict.fromkeys(sorted(available) if pages is None else pages))
             if not requested or not set(requested) <= available:
                 raise ValueError("请选择这份教材实际存在的页码")
-            receipts = self.store.all("SELECT page,job_id FROM kb_done WHERE source_id=? AND topic=''", (source_id,))
+            from .textbook_sections import RECIPE
+            receipts = self.store.all("""SELECT d.page,d.job_id FROM kb_done d JOIN jobs j ON j.id=d.job_id
+                WHERE d.source_id=? AND (d.topic=? OR (d.topic='' AND json_extract(j.payload,'$.recipe')=?))""",
+                (source_id,RECIPE,RECIPE))
             completed = {r["page"]: r["job_id"] for r in receipts}
-            page_numbers = [n for n in requested if n not in completed]
+            outline=self.store.one("SELECT outline FROM kb_section_outlines WHERE source_id=? AND recipe=?",(source_id,RECIPE))
+            if outline:
+                wanted=set(requested)
+                sections=[(u["chapter"],u["title"],max(u["first"],min(available)),min(u["last"],max(available)))
+                          for u in json.loads(outline["outline"]) if any(u["first"]<=n<=u["last"] for n in wanted)]
+                saved={(r["chapter"],r["title"],r["first_page"],r["last_page"]) for r in self.store.all(
+                    "SELECT chapter,title,first_page,last_page FROM kb_section_units WHERE source_id=? AND recipe=?",(source_id,RECIPE))}
+                pending=[(lo,hi) for ch,title,lo,hi in sections if (ch,title,lo,hi) not in saved]
+                page_numbers=[n for n in requested if any(lo<=n<=hi for lo,hi in pending)]
+            else:
+                page_numbers = [n for n in requested if n not in completed]
             if not page_numbers:
-                ids = list(dict.fromkeys(completed[n] for n in requested))
-                return {"id":ids[0],"prior_jobs":ids,"already_processed":True,"status":"succeeded","pages":requested}
+                ids = list(dict.fromkeys(completed[n] for n in requested if n in completed))
+                return {"id":ids[0] if ids else None,"prior_jobs":ids,"already_processed":True,"status":"succeeded","pages":requested}
             if existing:
                 active_pages=set(json.loads(existing["payload"]).get("pages") or [])
                 if set(page_numbers)<=active_pages and json.loads(existing["payload"]).get("topic","")==topic.strip():
@@ -267,7 +280,7 @@ class Agent:
             options={k:v for k,v in (request_options or {}).items() if k in ("native_vision","thinking_depth")}
             if options.get("thinking_depth","low") not in ("off","low","high","max"):raise ValueError("思考深度无效")
             job_id = uid("distill")
-            self.store.execute("INSERT INTO jobs VALUES(?,?,?,?,?,?,?,0,?,?)", (job_id,"distill","queued",0,canonical({"source_id":source_id,"pages":page_numbers,"topic":topic.strip(),"request_options":options}),None,None,now(),now()))
+            self.store.execute("INSERT INTO jobs VALUES(?,?,?,?,?,?,?,0,?,?)", (job_id,"distill","queued",0,canonical({"source_id":source_id,"recipe":RECIPE,"pages":page_numbers,"topic":topic.strip(),"request_options":options}),None,None,now(),now()))
             threading.Thread(target=self._work, args=(job_id, None, topic.strip(), "distill", source_id), daemon=True).start()
             return {"id":job_id}
 
@@ -526,7 +539,12 @@ class Agent:
             from . import knowledge_index as kb
             obj = self.gateway.read(args["id"], args.get("revision"))
             if obj["kind"] in kb.KINDS:
-                verified,originals=kb.verified(self.store,obj["id"],obj["revision"])
+                verified,originals=kb.verified(self.store,obj["id"],obj["revision"],focus=args.get("focus",""))
+                if verified.get("textbook_section"):
+                    obj["textbook_section"]=verified["textbook_section"]
+                    obj.pop("semantic_view",None)
+                    if not args.get("focus"):
+                        originals=[{k:v for k,v in page.items() if k!="text"} for page in originals]
                 if verified["reading_notes"]:obj["reading_notes"]=verified["reading_notes"]
                 obj["source_evidence"]=[{k:v for k,v in p.items() if k!="image"} for p in originals]
                 if not originals:obj["source_check"]="有效页段内未取得原页依据"

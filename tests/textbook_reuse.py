@@ -92,10 +92,13 @@ class TextbookTests(unittest.TestCase):
         model_note={"title":"光学系统的空间滤波","summary":"通过频域掩模改变成像。","terms":["空间滤波","spatial filtering"],
                     "knowledge":"傅里叶面掩模选择空间频率。","conditions":["近轴成像"],"observable":"像面明暗分布变化。",
                     "pages":[2],"domain":"光"}
-        with patch("app.knowledge_catalog.organize",return_value={}),patch.object(self.app.knowledge,"ask",side_effect=[
-            {"notes":[model_note],"skipped":[]},{"notes":[],"skipped":[{"page":3,"reason":"目录"}]}]) as model:
+        from app.section_library import remember_outline
+        remember_outline(self.store,"book",[dict(chapter="成像",title=model_note["title"],first=2,last=3)])
+        section_note={**model_note,"parts":[{"heading":"频域掩模","explanation":model_note["knowledge"],"pages":[2]}]}
+        with patch.object(self.app.knowledge,"ask",return_value={
+                "notes":[section_note],"skipped":[{"page":3,"reason":"目录"}]}) as model:
             self.app.knowledge.run(job,None,"","book")
-            self.assertEqual(model.call_count,2)
+            self.assertEqual(model.call_count,1)
         status=self.store.one("SELECT status,error FROM jobs WHERE id=?",(job,))
         self.assertEqual(status["status"],"succeeded",status["error"])
         self.assertTrue(self.app.agent.distill("book",[2,3])["already_processed"])

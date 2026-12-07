@@ -16,16 +16,20 @@ class KnowledgeSourceDialog(W.QDialog):
         self.setWindowTitle("整理到知识库")
         layout=W.QVBoxLayout(self)
         layout.addWidget(label(record["name"],"h2"))
-        progress=ui.app.store.one("""SELECT count(DISTINCT page) AS n FROM kb_done
-            WHERE source_id=? AND topic='' AND page BETWEEN ? AND ?""",(sid,(scope or {}).get("first_page") or 1,(scope or {}).get("last_page") or self.count))
-        notes=ui.app.store.one("SELECT count(DISTINCT object_id) AS n FROM kb_notes WHERE source_id=?",(sid,))
-        if progress["n"] or notes["n"]:
-            layout.addWidget(label(f"已整理 {progress['n']} 页 · 已存 {notes['n']} 条知识","muted"))
+        from .textbook_sections import RECIPE
+        units=ui.app.store.all("SELECT first_page,last_page,object_id FROM kb_section_units WHERE source_id=? AND recipe=?",(sid,RECIPE))
+        lo=(scope or {}).get("first_page") or 1
+        hi=(scope or {}).get("last_page") or self.count
+        relevant=[u for u in units if u["first_page"]<=hi and u["last_page"]>=lo]
+        if relevant:
+            saved={u["object_id"] for u in relevant if u["object_id"]}
+            pages={n for u in relevant for n in range(max(lo,u["first_page"]),min(hi,u["last_page"])+1)}
+            layout.addWidget(label(f"已整理 {len(saved)} 个章节，覆盖 {len(pages)} 个原页","muted"))
         form=W.QFormLayout()
         self.mode=W.QComboBox()
-        self.mode.addItem("按主题找原页","topic")
+        self.mode.addItem("按主题整理相关章节","topic")
         self.mode.addItem("为已有知识建立多级目录","catalog")
-        self.mode.addItem("整理指定页段","pages")
+        self.mode.addItem("整理选中页所在章节","pages")
         self.mode.addItem("整理有效范围内的整本教材","book")
         self.topic=W.QLineEdit();self.topic.setPlaceholderText("想让助手掌握什么？")
         self.pages=W.QLineEdit();self.pages.setPlaceholderText("文件页序，例如 8-16，23")
@@ -41,7 +45,7 @@ class KnowledgeSourceDialog(W.QDialog):
         form.addRow("资料用途",self.role)
         form.addRow("教材有效范围",row(self.first,label("至"),self.last))
         layout.addLayout(form)
-        layout.addWidget(label("有效范围按 PDF 文件页序保存。已完成的页段可接续；原件仍可完整阅读。","muted"))
+        layout.addWidget(label("页码按 PDF 文件页序填写。选中某页会整理它所在的完整小节，阅读范围以这里设置的起止页为限。","muted"))
         self.mode.currentIndexChanged.connect(self.update_fields);self.update_fields()
         layout.addWidget(button("开始整理",self.start,True));self.result_job=None
         self.resize(580,300)
