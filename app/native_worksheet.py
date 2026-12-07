@@ -158,7 +158,7 @@ class QuantityHeader(W.QHeaderView):
         doc = G.QTextDocument()
         doc.setDocumentMargin(2)
         doc.setDefaultFont(self.font())
-        doc.setHtml('<div align="center">'+quantity_label(item, True)+'</div>')
+        doc.setHtml('<div align="center" style="color:#294136">'+quantity_label(item, True)+'</div>')
         doc.setTextWidth(rect.width())
         painter.save()
         painter.setClipRect(rect)

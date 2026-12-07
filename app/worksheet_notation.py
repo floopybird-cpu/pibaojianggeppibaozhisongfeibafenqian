@@ -152,6 +152,9 @@ def constant_rows(page, state, symbols, constants):
             continue
         value = read_quantity(values.get(field["id"],""),field["unit"])
         if math.isfinite(value):
+            printed = field["reference"]["value"]
+            if type(printed) is int and value == printed:
+                value = printed
             rows.append({"symbol":symbols[field["id"]],"label":field["label"],"unit":field["unit"],"value":value})
     return [*rows,*constants.values()]
 
