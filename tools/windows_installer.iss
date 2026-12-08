@@ -33,13 +33,14 @@ Name: "chinesesimplified"; MessagesFile: "compiler:Languages\ChineseSimplified.i
 Source: "{#ProductRoot}\app\*.py"; DestDir: "{app}\app"; Flags: ignoreversion recursesubdirs
 Source: "{#ProductRoot}\app\knowledge_seed.json"; DestDir: "{app}\app"; Flags: ignoreversion
 Source: "{#ProductRoot}\formats\*"; DestDir: "{app}\formats"; Flags: ignoreversion recursesubdirs
+Source: "{#ProductRoot}\presets\*"; DestDir: "{app}\presets"; Flags: ignoreversion recursesubdirs
 Source: "{#ProductRoot}\runtime\*"; DestDir: "{app}\runtime"; Excludes: "__pycache__\*,*.pyc"; Flags: ignoreversion recursesubdirs
 Source: "{#ProductRoot}\licenses\*"; DestDir: "{app}\licenses"; Flags: ignoreversion recursesubdirs
 Source: "{#ProductRoot}\docs\维护手册.pdf"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#ProductRoot}\requirements.lock"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#ProductRoot}\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#ProductRoot}\THIRD_PARTY_NOTICES.md"; DestDir: "{app}"; Flags: ignoreversion
-Source: "{#ProductRoot}\launch.cmd"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#ProductRoot}\*.cmd"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#ProductRoot}\run.py"; DestDir: "{app}"; Flags: ignoreversion
 
 [INI]
